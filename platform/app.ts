@@ -14,6 +14,7 @@ export interface PlatformConfig {
   dbPath: string;
   publicUrl: string;          // used in emailed links
   secureCookies: boolean;     // set when served over HTTPS
+  trustProxy?: boolean;         // exactly one reverse proxy in front (Caddy): read the client address from X-Forwarded-For
   bootstrapOwnerEmail?: string; // first account with this email becomes platform owner
   webRoot: string;
   logMail?: boolean;          // print outgoing mail to the console (development)
@@ -33,6 +34,7 @@ export function configFromEnv(env = process.env): PlatformConfig {
     dbPath: env.OUMUA_DB_PATH ?? path.join(REPO_ROOT, "data", "oumua.db"),
     publicUrl: (env.OUMUA_PUBLIC_URL ?? `http://localhost:${env.OUMUA_PORT ?? 8787}`).replace(/\/$/, ""),
     secureCookies: env.OUMUA_SECURE_COOKIES === "1",
+    trustProxy: env.OUMUA_TRUST_PROXY === "1",
     bootstrapOwnerEmail: env.OUMUA_BOOTSTRAP_OWNER_EMAIL,
     webRoot: path.join(REPO_ROOT, "web"),
     logMail: env.OUMUA_MAIL_LOG !== "0",
@@ -86,6 +88,8 @@ export class App {
   readonly hooks: {
     canDownload?: (pkg: string, userId?: string) => boolean;
     /** The user's plan limits (billing.ts). */
+    /** An account was suspended, restored, or is about to be deleted (stops or restarts its Cloud apps). */
+    accountState?: (userId: string, active: boolean) => void;
     planLimits?: (userId: string) => { privatePackages: number };
     /** Serves Cloud app traffic (/apps/<name>/… or app hostnames). Returns true when it handled the request. */
     proxy?: (req: http.IncomingMessage, res: http.ServerResponse, url: URL) => Promise<boolean>;
@@ -99,11 +103,16 @@ export class App {
   }
 
   // ---------- request pipeline ----------
+  /** Behind one trusted proxy, the last X-Forwarded-For entry is the address that proxy saw; earlier ones can be forged. */
+  private clientIp(req: http.IncomingMessage): string {
+    const forwarded = this.config.trustProxy ? String(req.headers["x-forwarded-for"] ?? "").split(",").pop()!.trim() : "";
+    return (forwarded || req.socket.remoteAddress || "").replace(/^::ffff:/, "");
+  }
   private async handle(req: http.IncomingMessage, res: http.ServerResponse) {
     securityHeaders(res);
     const url = new URL(req.url ?? "/", "http://localhost");
     const method = req.method ?? "GET";
-    const ip = (req.socket.remoteAddress ?? "").replace(/^::ffff:/, "");
+    const ip = this.clientIp(req);
     try {
       if (this.hooks.proxy && await this.hooks.proxy(req, res, url)) return;
       if (!url.pathname.startsWith("/api/")) {
@@ -441,6 +450,7 @@ function registerAccountRoutes(app: App) {
     const soleOwner = db.get<{ slug: string }>(`SELECT o.slug FROM memberships m JOIN orgs o ON o.id = m.org_id WHERE m.user_id = ? AND m.role = 'owner'
       AND (SELECT COUNT(*) FROM memberships x WHERE x.org_id = m.org_id AND x.role = 'owner') = 1`, u.id);
     if (soleOwner) throw new HttpError(409, `you are the only owner of '${soleOwner.slug}'; transfer ownership or delete the organization first`);
+    app.hooks.accountState?.(u.id, false);
     db.tx(() => {
       app.audit(ctx, "account.delete", u.username);
       db.run("DELETE FROM users WHERE id = ?", u.id); // cascades sessions, keys, memberships, personal projects

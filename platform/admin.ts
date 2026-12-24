@@ -170,6 +170,7 @@ export function registerAdminRoutes(app: App, deps: AdminDeps) {
       db.run("UPDATE users SET status = 'suspended', suspended_reason = ?, updated_at = ? WHERE id = ?", reason, now(), u.id);
       db.run("DELETE FROM sessions WHERE user_id = ?", u.id);
     });
+    app.hooks.accountState?.(u.id, false);
     app.audit(ctx, "admin.user.suspend", u.username, { reason });
     return { ok: true };
   });
@@ -178,6 +179,7 @@ export function registerAdminRoutes(app: App, deps: AdminDeps) {
     app.requirePermission(ctx, "users.suspend");
     const u = loadUser(ctx.params.id);
     db.run("UPDATE users SET status = 'active', suspended_reason = NULL, updated_at = ? WHERE id = ?", now(), u.id);
+    app.hooks.accountState?.(u.id, true);
     app.audit(ctx, "admin.user.restore", u.username);
     return { ok: true };
   });

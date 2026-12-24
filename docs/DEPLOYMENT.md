@@ -17,7 +17,7 @@ Requirements: Node.js ≥ 22.5 (`node:sqlite`, permission model), ≥ 2 GB RAM f
 
 All settings are environment variables documented in `platform/.env.example`. Production essentials: `OUMUA_PUBLIC_URL` (https), `OUMUA_SECURE_COOKIES=1`, `OUMUA_DB_PATH` on persistent storage, `OUMUA_SECRETS_KEY` (backed up), SMTP settings, `OUMUA_MAIL_LOG=0`, `OUMUA_PLAYGROUND_PUBLIC=0`.
 
-The platform reads the client IP from the socket. Behind a proxy on the same host this is the proxy's address, so per-IP rate limits become global; acceptable for small deployments, otherwise extend `App` to trust `X-Forwarded-For` from your proxy only.
+The platform reads the client IP from the socket. Behind exactly one reverse proxy (Caddy), set `OUMUA_TRUST_PROXY=1` so it uses the address that proxy saw. Leave it 0 when there is no proxy, because visitors could then forge the header.
 
 ## Process isolation
 

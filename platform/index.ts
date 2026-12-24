@@ -23,6 +23,8 @@ export function createPlatform(config: PlatformConfig): Platform {
   const projects = registerProjectRoutes(app);
   const sandbox = resolveMode(config.sandbox ?? "none");
   if (config.publicPlayground && sandbox === "none") throw new Error("refusing to start: OUMUA_PLAYGROUND_PUBLIC=1 requires OUMUA_SANDBOX=namespaces or container (and an independent review of that isolation)");
+  // On a public server (HTTPS cookies), "auto" must not quietly fall back to running strangers' code unisolated.
+  if (config.secureCookies && sandbox === "none" && config.sandbox !== "none" && !config.runnerPrefix) throw new Error("refusing to start: this machine has no working sandbox for user programs. Enable user namespaces or set OUMUA_SANDBOX=container (docs/security/HARDENING.md)");
   const runner = new RunnerService({ maxConcurrent: config.runnerConcurrency ?? 4, prefix: config.runnerPrefix, sandbox, containerImage: config.sandboxImage });
   const resolver = createPackageResolver(app);
   registerRunRoutes(app, runner, projects, { publicPlayground: config.publicPlayground ?? false, attachPackages: (files, userId) => resolver.attach(files, userId) });
@@ -38,6 +40,7 @@ export function createPlatform(config: PlatformConfig): Platform {
   registerMarketplaceRoutes(app, { createProject: (ctx, name, files) => projects.createFrom(ctx, name, files), productFor: billing.productFor, paidPackages: billing.paidPackages, earningsFor: billing.earningsFor });
   registerPlaygroundRoutes(app, { createProject: (ctx, name, files) => projects.createFrom(ctx, name, files), publicExecution: config.publicPlayground ?? false });
   const cloud = new CloudManager(app, new SecretBox(env("OUMUA_SECRETS_KEY")), { prefix: env("OUMUA_CLOUD_PREFIX")?.split(" ").filter(Boolean), sandbox, containerImage: config.sandboxImage });
+  app.hooks.accountState = (id, active) => { if (active) void cloud.startOwnedBy(id); else cloud.stopOwnedBy(id); };
   app.closers.push(() => cloud.close());
   const cloudRoutes = registerCloudRoutes(app, { manager: cloud, resolver, readFiles: (ctx, id) => projects.readFiles(ctx, id), limitsFor: (id) => billing.planOf(id).limits, appsDomain: env("OUMUA_APPS_DOMAIN") || undefined, domainTarget: env("OUMUA_CLOUD_DOMAIN_TARGET") || undefined });
   const assist = registerAssistRoutes(app, env, { limitFor: (id) => billing.planOf(id).limits.assistTokensDaily });

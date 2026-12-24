@@ -1,6 +1,7 @@
 // CloudManager supervises one sandboxed worker process per running app release:
 // start → wait for "ready" → health check → swap traffic → stop the previous release.
 // A deployment is only marked live after its process has started and answered the health check.
+import * as os from "node:os";
 import { notifyApp } from "../notify.js";
 import { sandboxCommand, SandboxMode } from "../sandbox.js";
 import { spawn, ChildProcess } from "node:child_process";
@@ -91,7 +92,9 @@ export class CloudManager {
     const sc = sandboxCommand(this.opts.sandbox ?? "none", { nodeArgs, readPath: DIST, memoryMb: app.memory_mb, network: app.allow_net === 1 }, { image: this.opts.containerImage, legacyPrefix: this.opts.prefix });
     const child = spawn(sc.cmd, sc.args, { env: {}, cwd: "/", stdio: ["pipe", "pipe", "pipe"] });
     const inst: Instance = { appId: app.id, version: dep.version, deploymentId: dep.id, child, ready: false, waits: new Map(), seq: 0, rssMb: null, startedAt: Date.now(), stopping: false, actions: [], http: false };
+    child.stdin!.on("error", () => {}); // the app may die mid-write (EPIPE); "exit" reports it
     return new Promise((resolve) => {
+      child.on("error", (e) => settle({ ok: false, error: `could not start the app process: ${e.message}` }));
       let settled = false, buf = "", stderr = "";
       const settle = (v: { ok: true; inst: Instance } | { ok: false; error: string }) => { if (!settled) { settled = true; clearTimeout(timer); resolve(v); } };
       const timer = setTimeout(() => { settle({ ok: false, error: `the app did not start within ${READY_TIMEOUT_MS / 1000} s` }); child.kill("SIGKILL"); }, READY_TIMEOUT_MS);
@@ -106,7 +109,7 @@ export class CloudManager {
           else if (ev.t === "failed") { const msg = ev.diagnostics?.length ? `compilation failed:\n${ev.diagnostics.join("\n")}` : ev.message ?? ev.error; settle({ ok: false, error: msg }); child.kill("SIGKILL"); }
           else if (ev.t === "reply") { const w = inst.waits.get(ev.id); if (w) { clearTimeout(w.timer); inst.waits.delete(ev.id); w.resolve(ev); } }
           else if (ev.t === "stats") { inst.rssMb = ev.rssMb; }
-          else if (ev.t === "store") void this.storeOp(app.id, ev).then((r) => child.stdin!.write(JSON.stringify({ t: "store-reply", id: ev.id, ...r }) + "\n"));
+          else if (ev.t === "store") void this.storeOp(app.id, ev).then((r) => { if (child.stdin!.writable) child.stdin!.write(JSON.stringify({ t: "store-reply", id: ev.id, ...r }) + "\n"); });
         }
       });
       child.stderr!.on("data", (d: Buffer) => { stderr = (stderr + d.toString("utf8")).slice(-4000); });
@@ -120,11 +123,12 @@ export class CloudManager {
       let env: Record<string, string>;
       try { env = this.envFor(app); } catch (e) { settle({ ok: false, error: `could not decrypt secrets: ${(e as Error).message}` }); child.kill("SIGKILL"); return; }
       const ai = app.ai_model ? { model: app.ai_model, keys: Object.fromEntries(["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OLLAMA_HOST"].filter((k) => env[k]).map((k) => [k, env[k]])) } : null;
-      child.stdin!.write(JSON.stringify({ t: "start", files: dep.files, entry: dep.entry, env, allowNet: app.allow_net === 1, ai }) + "\n");
+      child.stdin!.write(JSON.stringify({ t: "start", files: dep.files, entry: dep.entry, env, allowNet: app.allow_net === 1, ownAddresses: Object.values(os.networkInterfaces()).flatMap((l) => (l ?? []).map((x) => x.address)), ai }) + "\n");
     });
   }
 
   private send(inst: Instance, msg: Record<string, unknown>, timeoutMs = REQUEST_TIMEOUT_MS): Promise<any> {
+    if (!inst.child.stdin!.writable) return Promise.resolve({ error: "the app process exited" });
     return new Promise((resolve) => {
       const id = ++inst.seq;
       const timer = setTimeout(() => {
@@ -158,6 +162,7 @@ export class CloudManager {
     const bad = await this.healthCheck(app, r.inst);
     if (bad) { onLog(`✖ ${bad}`); r.inst.stopping = true; r.inst.child.kill("SIGKILL"); return { ok: false, error: bad }; }
     if (r.inst.http) onLog(`Health check GET ${app.health_path} passed in ${Date.now() - h0} ms`);
+    if (!this.mayRun(app.id)) { r.inst.stopping = true; r.inst.child.kill("SIGKILL"); return { ok: false, error: "this app was deleted or its owner is suspended" }; }
     const old = this.instances.get(app.id);
     this.instances.set(app.id, r.inst);
     this.restarts.delete(app.id);
@@ -165,6 +170,16 @@ export class CloudManager {
     this.log(app.id, dep.version, "system", `release v${dep.version} is live`);
     return { ok: true };
   }
+
+  /** False once the app is deleted or the account that owns it is suspended. */
+  mayRun(appId: string): boolean {
+    return !!this.app.db.get("SELECT 1 FROM apps a LEFT JOIN users u ON u.id = a.owner_user_id WHERE a.id = ? AND (u.id IS NULL OR u.status <> 'suspended')", appId);
+  }
+  private appsOf(userId: string) { return this.app.db.all<{ id: string }>("SELECT id FROM apps WHERE owner_user_id = ?", userId).map((a) => a.id); }
+  /** Takes a user's apps offline (account suspended or about to be deleted). */
+  stopOwnedBy(userId: string) { for (const id of this.appsOf(userId)) this.stop(id); }
+  /** Brings them back after a suspension is lifted. */
+  async startOwnedBy(userId: string) { for (const id of this.appsOf(userId)) await this.restartLive(id).catch(() => {}); }
 
   stop(appId: string) {
     const inst = this.instances.get(appId);
@@ -199,6 +214,7 @@ export class CloudManager {
     const db = this.app.db;
     const app = db.get<AppRow>("SELECT * FROM apps WHERE id = ?", appId);
     if (!app || app.desired_state !== "running" || !app.live_deployment_id) return { ok: false, error: "the app has no live release" };
+    if (!this.mayRun(appId)) return { ok: false, error: "the account that owns this app is suspended" };
     const dep = db.get<{ id: string; version: number; files_json: string; entry: string }>("SELECT id, version, files_json, entry FROM deployments WHERE id = ?", app.live_deployment_id);
     if (!dep) return { ok: false, error: "live release not found" };
     return this.release(app, { id: dep.id, version: dep.version, files: JSON.parse(dep.files_json), entry: dep.entry }, (s) => this.log(appId, dep.version, "system", s));

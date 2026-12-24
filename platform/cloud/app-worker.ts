@@ -5,6 +5,7 @@
 // Protocol (JSON lines): stdin  {t:"start", files, entry, env, allowNet, ai} then {t:"http"|"call", id, ...}
 //                         stdout {t:"ready"} | {t:"failed", error} | {t:"log", stream, s} | {t:"reply", id, ...} | {t:"stats", rssMb}
 import * as readline from "node:readline";
+import { safeFetch } from "./safe-fetch.js";
 import { AiRouter } from "../../src/ai/router.js";
 import { compile } from "../../src/compiler.js";
 import { MemoryHost } from "../../src/runtime/host.js";
@@ -14,7 +15,7 @@ import { typeToString } from "../../src/types.js";
 
 const emit = (ev: Record<string, unknown>) => { process.stdout.write(JSON.stringify(ev) + "\n"); };
 
-interface StartMsg { t: "start"; files: Record<string, string>; entry: string; env: Record<string, string>; allowNet: boolean; ai?: { model: string; keys: Record<string, string> } | null; instructionBudget?: number }
+interface StartMsg { t: "start"; files: Record<string, string>; entry: string; env: Record<string, string>; allowNet: boolean; ownAddresses?: string[]; ai?: { model: string; keys: Record<string, string> } | null; instructionBudget?: number }
 
 class AppHost extends MemoryHost {
   private buf = "";
@@ -65,9 +66,11 @@ async function main() {
     host = new AppHost(m.files, m.env);
     host.store = { get: (k: string) => storeCall("get", k), set: (k: string, v: string) => storeCall("set", k, v), delete: (k: string) => storeCall("delete", k), keys: (p: string) => storeCall("keys", p) };
     if (m.allowNet) host.httpRequest = async (method, url, body) => {
-      const res = await fetch(url, { method, body: method === "POST" ? body : undefined, signal: AbortSignal.timeout(15_000) });
+      const res = await safeFetch(url, { method, body: method === "POST" ? body : undefined, signal: AbortSignal.timeout(15_000) }, m.ownAddresses);
       return await res.text();
     };
+    // The AI providers use the global fetch, and an app can choose their address (OLLAMA_HOST).
+    globalThis.fetch = ((url: string, init: Parameters<typeof safeFetch>[1]) => safeFetch(String(url), init, m.ownAddresses)) as unknown as typeof fetch;
     host.ai = m.ai
       ? new AiRouter({ settings: { models: { default: m.ai.model }, pricing: {} }, env: (n) => m.ai!.keys[n], approve: async () => false })
       : new AiRouter({ settings: { models: { default: "mock:cloud" }, pricing: {} }, env: () => undefined, forceProvider: "mock", approve: async () => false });

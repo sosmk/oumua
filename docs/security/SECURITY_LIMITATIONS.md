@@ -7,7 +7,8 @@ These are known gaps. Items marked **release blocker** must be resolved before t
 3. **Node permission model** alone (`OUMUA_SANDBOX=none`, and Studio Desktop on macOS/Windows) is not a security boundary: it doesn't restrict network sockets.
 4. **No two-factor authentication** for accounts yet.
 5. **Single server.** Rate limits, the run registry and Cloud instances are in memory; restarts reset limits.
-6. **Proxy IPs.** Behind a local reverse proxy, per-IP rate limits see the proxy's address.
+6. **Proxy IPs.** Behind a reverse proxy, set `OUMUA_TRUST_PROXY=1`, or per-IP rate limits treat all visitors as one.
+    Cloud apps with networking on can reach the public internet only: private, loopback and metadata addresses are refused inside the app process. An app that escaped the VM would not be held by that check, so also firewall the server.
 7. **Package scanning** finds secrets and oversized files, not malware.
 8. **Monaco from a CDN** is allowed by the CSP; self-host it or use the bundled CodeMirror to remove the dependency.
 9. **Payments** are verified only against a local stand-in here. **Release blocker for billing** until verified with real Stripe test mode by the account holder.

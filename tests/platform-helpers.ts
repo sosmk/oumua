@@ -4,7 +4,7 @@ import { REPO } from "./helpers.js";
 
 export interface TestServer { base: string; platform: Platform; close(): Promise<void> }
 
-export async function startPlatform(extra: { bootstrapOwnerEmail?: string; registerLimitPerHour?: number; publicPlayground?: boolean; env?: (n: string) => string | undefined; mailWorker?: boolean; sandbox?: string; releasesDir?: string } = {}): Promise<TestServer> {
+export async function startPlatform(extra: { bootstrapOwnerEmail?: string; registerLimitPerHour?: number; trustProxy?: boolean; publicPlayground?: boolean; env?: (n: string) => string | undefined; mailWorker?: boolean; sandbox?: string; releasesDir?: string } = {}): Promise<TestServer> {
   const platform = createPlatform({ dbPath: ":memory:", publicUrl: "http://test.local", secureCookies: false, webRoot: path.join(REPO, "web"), logMail: false, registerLimitPerHour: 10_000, releasesDir: path.join(REPO, "dist", ".no-releases"), ...extra });
   const port = await platform.app.listen(0);
   return { base: `http://127.0.0.1:${port}`, platform, close: () => platform.app.close() };

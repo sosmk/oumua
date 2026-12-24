@@ -92,6 +92,7 @@ export class RunnerService {
       ];
       const sc = sandboxCommand(this.opts.sandbox ?? "none", { nodeArgs, readPath: DIST, memoryMb: limits.memoryMb, network: false }, { image: this.opts.containerImage, legacyPrefix: this.opts.prefix });
       child = spawn(sc.cmd, sc.args, { env: {}, cwd: "/", stdio: ["pipe", "pipe", "pipe"] });
+      child.stdin!.on("error", () => {}); // the program may die mid-write (EPIPE); "exit" reports it
       const timer = setTimeout(() => { killedFor = `time limit of ${limits.wallMs / 1000}s exceeded`; child!.kill("SIGKILL"); }, job.mode === "debug" ? DEBUG_IDLE_MS : limits.wallMs);
       child.stdout!.on("data", (d: Buffer) => {
         if (outputFull) return; // the kill isn't instant: drop whatever was already in the pipe
