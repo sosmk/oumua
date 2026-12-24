@@ -58,7 +58,7 @@ export class Router {
 
 export function send(res: http.ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}) {
   if (res.headersSent) return;
-  if (status === 413) { headers = { ...headers, connection: "close" }; res.on("finish", () => res.req?.destroy()); }
+  if (status === 413) { headers = { ...headers, connection: "close" }; res.on("finish", () => { if (!res.req?.complete) res.req?.destroy(); }); }
   const isBuf = Buffer.isBuffer(body);
   const payload = isBuf ? body as Buffer : body === undefined ? "" : JSON.stringify(body);
   res.writeHead(status, { "content-type": isBuf ? "application/octet-stream" : "application/json; charset=utf-8", "cache-control": "no-store", ...headers });
@@ -88,19 +88,23 @@ export function parseCookies(header: string | undefined): Record<string, string>
   return out;
 }
 
-export function readBody(req: http.IncomingMessage, limit: number): Promise<Buffer> {
+/** Reads a request body. One that is too big is thrown away, but still read for up to `drainMs`: hanging up
+ *  on a client that is mid-upload resets the connection, and it may never see the 413. */
+export function readBody(req: http.IncomingMessage, limit: number, drainMs = 5000): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let size = 0;
     let over = false;
+    let timer: NodeJS.Timeout | undefined;
+    const tooBig = () => { clearTimeout(timer); reject(new HttpError(413, `request body exceeds ${limit} bytes`)); };
     req.on("data", (c: Buffer) => {
-      if (over) return; // discard the rest; the connection is closed after the 413 is sent
+      if (over) return;
       size += c.length;
-      if (size > limit) { over = true; chunks.length = 0; reject(new HttpError(413, `request body exceeds ${limit} bytes`)); return; }
+      if (size > limit) { over = true; chunks.length = 0; timer = setTimeout(tooBig, drainMs); return; }
       chunks.push(c);
     });
-    req.on("end", () => resolve(Buffer.concat(chunks)));
-    req.on("error", reject);
+    req.on("end", () => { if (over) tooBig(); else resolve(Buffer.concat(chunks)); });
+    req.on("error", (e) => { clearTimeout(timer); reject(e); });
   });
 }
 

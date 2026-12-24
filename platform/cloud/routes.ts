@@ -7,7 +7,7 @@ import * as http from "node:http";
 import * as crypto from "node:crypto";
 import { App, str } from "../app.js";
 import { now } from "../db.js";
-import { Ctx, HttpError, send } from "../http.js";
+import { Ctx, HttpError, readBody, send } from "../http.js";
 import type { PackageResolver } from "../pkgfiles.js";
 import { AppRow, CloudManager } from "./manager.js";
 import { parseCron, runWorkflow, validateDefinition, validateInput, WorkflowDef, WorkflowError } from "./workflows.js";
@@ -489,14 +489,14 @@ export function registerCloudRoutes(app: App, deps: CloudDeps) {
     else if (m) { appRow = db.get<AppRow>("SELECT * FROM apps WHERE name = ?", m[1]); subPath = m[2] ?? "/"; sameOrigin = true; if (!m[2]) { res.writeHead(308, { location: `/apps/${m[1]}/` }); res.end(); return true; } }
     else return false;
     if (!appRow) { send(res, 404, { error: "no such app" }); return true; }
-    const chunks: Buffer[] = [];
-    let size = 0;
-    for await (const c of req) { size += (c as Buffer).length; if (size > 1024 * 1024) { send(res, 413, { error: "request body too large (1 MB)" }); return true; } chunks.push(c as Buffer); }
+    let sent: Buffer;
+    try { sent = await readBody(req, 1024 * 1024); }
+    catch (e) { if (!(e instanceof HttpError)) throw e; send(res, e.status, { error: "request body too large (1 MB)" }); return true; }
     const headers: Record<string, string> = {};
     for (const [k, v] of Object.entries(req.headers)) if (v !== undefined && (!sameOrigin || (k !== "cookie" && k !== "authorization")) && !COOKIE_SAFE) headers[k] = Array.isArray(v) ? v.join(", ") : v;
     const query: Record<string, string> = {};
     for (const [k, v] of url.searchParams) query[k] = v;
-    const reply = await manager.request(appRow.id, { method: req.method ?? "GET", path: subPath, query, headers, body: Buffer.concat(chunks).toString("utf8") });
+    const reply = await manager.request(appRow.id, { method: req.method ?? "GET", path: subPath, query, headers, body: sent.toString("utf8") });
     const out: Record<string, string> = {};
     for (const [k, v] of Object.entries(reply.headers)) {
       const key = k.toLowerCase();

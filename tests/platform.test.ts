@@ -1,6 +1,9 @@
 // Platform backend: authentication, sessions, CSRF, rate limits, organizations/RBAC, projects and access control.
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
+import http from "node:http";
+import type { AddressInfo } from "node:net";
+import { readBody, send } from "../platform/http.js";
 import { hashPassword, verifyPassword } from "../platform/auth.js";
 import { Db, MIGRATIONS } from "../platform/db.js";
 import { Client, mailToken, signUp, startPlatform, TestServer } from "./platform-helpers.js";
@@ -286,5 +289,25 @@ describe("HTTP hardening", () => {
   it("limits request body size", async () => {
     const r = await fetch(`${s.base}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ login: "x".repeat(6_000_000) }) });
     assert.equal(r.status, 413);
+  });
+
+  it("tells a client that is still uploading that the body is too big, and hangs up on one that never stops", async () => {
+    const srv = http.createServer((req, res) => { readBody(req, 1000, 400).then(() => send(res, 200, {}), (e) => send(res, e.status, { error: e.message })); });
+    await new Promise<void>((ok) => srv.listen(0, "127.0.0.1", ok));
+    const port = (srv.address() as AddressInfo).port;
+    const upload = (parts: number) => new Promise<{ status: number; ms: number; sent: number }>((ok, no) => {
+      const t0 = Date.now(); let sent = 0, status = 0;
+      const q = http.request({ port, host: "127.0.0.1", method: "POST" }, (r) => { status = r.statusCode!; r.resume(); });
+      const t = setInterval(() => { if (sent < parts) { q.write("x".repeat(800)); sent++; } else { clearInterval(t); q.end(); } }, 20);
+      q.on("error", (e) => { if (!status) { clearInterval(t); no(e); } });
+      q.on("close", () => { clearInterval(t); ok({ status, ms: Date.now() - t0, sent }); });
+    });
+    try {
+      const slow = await upload(8);
+      assert.deepEqual([slow.status, slow.sent], [413, 8]);
+      const endless = await upload(Infinity);
+      assert.equal(endless.status, 413);
+      assert.ok(endless.ms < 3000, `${endless.ms} ms`);
+    } finally { srv.closeAllConnections(); srv.close(); }
   });
 });
