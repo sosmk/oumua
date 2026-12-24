@@ -10,8 +10,14 @@ function pick(id) { run?.stop(); cur = examples.find((x) => x.id === id); $("cod
 document.querySelectorAll(".picks button").forEach((b) => (b.onclick = () => pick(b.dataset.x)));
 $("go").onclick = async () => { if (run) return run.stop(); const mine = (run = runInto($("out"), cur.code, { fixtures: cur.fixtures })); $("go").textContent = "Stop"; await mine.done; if (run === mine) run = null; $("go").textContent = "Run"; };
 pick("refund");
-fetch("/learn/content/index.json").then((r) => r.json()).then((d) => ($("count").textContent = d.lessons.length)).catch(() => ($("count").textContent = "The"));
+fetch("/learn/content/index.json").then((r) => r.json()).then(({ lessons }) => {
+  $("all").textContent = `See all ${lessons.length} lessons`;
+  $("first").append(...lessons.filter((l) => l.level === "beginner").sort((a, b) => a.order - b.order).slice(0, 5).map((l) => { const li = document.createElement("li"), a = document.createElement("a"), t = document.createElement("span"); a.href = `/learn/#/${l.id}`; a.textContent = l.title; t.textContent = `${l.minutes} min`; a.append(t); li.append(a); return li; }));
+}).catch(() => {});
+
+// One button for the visitor's own system; the other downloads stay as links.
 const ua = navigator.userAgent, phone = /Android|iPhone|iPad|Mobile/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1);
 const os = phone ? "" : /Windows/.test(ua) ? "win" : /Mac/.test(ua) ? "mac" : /Linux|X11/.test(ua) ? "linux" : "";
 $("phone").hidden = !phone;
-document.querySelectorAll(".dl").forEach((a) => a.classList.toggle("o-btn--primary", a.dataset.os === os));
+const mine = $("dl").querySelector(`[data-os="${os || "none"}"]`);
+if (mine) { const b = $("dl-main").firstElementChild; b.href = mine.href; b.textContent = `Download for ${mine.textContent}`; $("dl-main").hidden = false; mine.remove(); $("dl").firstElementChild.textContent = "Also for "; }

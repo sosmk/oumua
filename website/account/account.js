@@ -19,7 +19,7 @@ function list(title, empty, rows) {
 }
 const row = (x, href, what, remove) => {
   const li = h("li", {}, h("a", { href }, h("b", { textContent: x.title }), h("span", { textContent: when(x.updated_at) })));
-  let armed = false; const b = button(what, busy(async () => { if (!armed) { armed = true; b.textContent = "Sure?"; setTimeout(() => { armed = false; b.textContent = what; }, 4000); return; } await remove(); li.remove(); toast(`${x.title}: done`, "success"); }), "o-btn--danger");
+  let armed = false; const b = button(what, busy(async () => { if (!armed) { armed = true; b.textContent = "Sure?"; b.classList.add("o-btn--danger"); setTimeout(() => { armed = false; b.textContent = what; b.classList.remove("o-btn--danger"); }, 4000); return; } await remove(); li.remove(); toast(`${x.title}: done`, "success"); }), "quiet");
   b.setAttribute("aria-label", `${what} ${x.title}`); li.append(b); return li;
 };
 async function render(problem) {
@@ -31,7 +31,7 @@ async function render(problem) {
   try { [mine, live] = await Promise.all([projects.list(), apps.mine()]); }
   catch (x) { if (x.signedOut) return render(x.message); return main.replaceChildren(h("h1", { textContent: `Hi, ${name}` }), h("p", { className: "bad", role: "alert", textContent: x.message }), button("Try again", () => render())); }
   const typed = h("input", { className: "o-input", id: "confirm", autocomplete: "off", spellcheck: false });
-  main.replaceChildren(h("h1", { textContent: `Hi, ${name}` }), h("p", {}, h("a", { className: "o-btn o-btn--primary big", href: "/playground/", textContent: "New project" })),
+  main.replaceChildren(h("div", { className: "top" }, h("h1", { textContent: `Hi, ${name}` }), h("a", { className: "o-btn o-btn--primary", href: "/playground/", textContent: "New project" })),
     list("Projects", "Nothing saved yet. Press Save in the Playground.", mine.map((x) => row(x, `/playground/?project=${x.id}`, "Delete", () => projects.remove(x.id)))),
     list("Published apps", "Nothing published yet. Press Publish in the Playground.", live.map((x) => row(x, appPath(name, x.slug), "Unpublish", () => apps.remove(x.slug)))),
     h("section", {}, h("h2", { textContent: "Account" }), h("p", {}, button("Sign out", busy(async () => { await signOut(); await render(); }))),

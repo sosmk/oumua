@@ -18,8 +18,8 @@ const ask = (m) => async (l, c) => { await sync(); return ls(m, [FILE, l, c]); }
 let timer, project = null, saved = null; // the open saved project, and its last saved code
 const changed = (v) => { if (!project) store.set(v); };
 const dirty = () => project && editor.value !== saved;
-const show = (p) => { project = p; document.title = `${p.title} | OUMUA Playground`; };
-const close = () => { project = null; saved = null; document.title = "OUMUA Playground"; };
+const show = (p) => { project = p; $("pname").textContent = p.title; $("pname").hidden = false; document.title = `${p.title} | OUMUA Playground`; };
+const close = () => { project = null; $("pname").hidden = true; saved = null; document.title = "OUMUA Playground"; };
 const editor = new BuiltinEditor($("editor"), { fontSize: matchMedia("(max-width: 800px)").matches ? 16 : 15,
   onChange: (v) => { changed(v); clearTimeout(timer); timer = setTimeout(check, 250); },
   provider: { completions: ask("completions"), signatureHelp: ask("signatureHelp"), hover: ask("hover") } });

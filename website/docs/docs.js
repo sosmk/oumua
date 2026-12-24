@@ -28,7 +28,7 @@ async function show() {
   for (const a of document.querySelectorAll('#doc a[href^="#"]:not([href^="#/"])')) a.setAttribute("href", `#/${page}${a.getAttribute("href")}`);
   $("#toc").innerHTML = toc.map((t) => `<a class="l${t.level}" href="#/${page}#${t.id}">${esc(t.text)}</a>`).join("") || '<span class="o-muted">—</span>';
   const i = flat.findIndex(([p]) => p === page);
-  $("#pager").innerHTML = `${i > 0 ? `<a href="#/${flat[i - 1][0]}">← ${esc(flat[i - 1][1])}</a>` : "<span></span>"}${i < flat.length - 1 ? `<a href="#/${flat[i + 1][0]}">${esc(flat[i + 1][1])} →</a>` : "<span></span>"}`;
+  $("#pager").innerHTML = `${i > 0 ? `<a href="#/${flat[i - 1][0]}">Back: ${esc(flat[i - 1][1])}</a>` : "<span></span>"}${i < flat.length - 1 ? `<a href="#/${flat[i + 1][0]}">Next: ${esc(flat[i + 1][1])}</a>` : "<span></span>"}`;
   if (anchor) document.getElementById(anchor)?.scrollIntoView(); else scrollTo(0, 0);
 }
 
