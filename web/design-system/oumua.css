@@ -170,6 +170,10 @@ code, pre, kbd, .o-mono { font-family: var(--o-mono); font-size: .92em; }
   .o-nav { gap: var(--o-3); padding: 0 var(--o-4); }
   .o-nav .o-navlink { display: none; }
   .o-container { padding: 0 var(--o-4); }
+  /* wide content scrolls in place instead of stretching the page */
+  .o-table { display: block; overflow-x: auto; }
+  .o-tabs { overflow: auto hidden; }
+  .o-tab { flex: none; }
 }
 
 /* ---------- prose (docs, READMEs) ---------- */
