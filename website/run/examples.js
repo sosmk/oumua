@@ -3,7 +3,7 @@ export const examples = [
  {
   "id": "hello",
   "title": "Hello",
-  "code": "let name: String = \"OUMUA\"\nlet version: Float = 0.1\n\nfunction greet(name: String) -> String {\n    return \"Hello, \" + name\n}\n\nprint(greet(\"World\"))\nprint(\"${name} v${version}\")\n",
+  "code": "let name: String = \"OUMUA\"\nlet version: Float = 1.0\n\nfunction greet(name: String) -> String {\n    return \"Hello, \" + name\n}\n\nprint(greet(\"World\"))\nprint(\"${name} v${version}\")\n",
   "fixtures": {}
  },
  {

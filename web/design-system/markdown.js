@@ -17,7 +17,7 @@ function inline(s, linkBase = "") {
     return `<a href="${esc(url)}"${ext ? ' rel="noopener noreferrer" target="_blank"' : ""}>${text}</a>`;
   });
   out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*\w])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>").replace(/(^|\W)_([^_\s][^_]*)_(?=\W|$)/g, "$1<em>$2</em>");
-  return out.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${esc(codes[Number(i)])}</code>`);
+  return out.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[Number(i)]}</code>`);
 }
 
 /** Renders markdown to HTML. Returns {html, toc} where toc lists h2/h3 headings. */
