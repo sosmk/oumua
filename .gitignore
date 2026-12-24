@@ -19,3 +19,4 @@ __pycache__/
 .vercel/
 !website/**
 website/.vercel/
+.DS_Store
