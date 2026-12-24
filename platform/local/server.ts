@@ -28,6 +28,8 @@ import { HttpError, Router, Ctx, send, securityHeaders, parseCookies, readBody, 
 import { RunnerService, STUDIO_LIMITS, RunHandle } from "../runner/service.js";
 import { resolveMode, describeSandbox, SandboxMode } from "../sandbox.js";
 import { SecretBox } from "../secretbox.js";
+import { ASSIST_ACTIONS, assistAnswer, assistRequest } from "../assist-core.js";
+import { LocalAi } from "./ai.js";
 import { TEMPLATES, validPath } from "../templates.js";
 import { setDependency, install, LOCKFILE, MODULES } from "../../src/pkg/manager.js";
 import { parseToml } from "../../src/project.js";
@@ -54,6 +56,7 @@ export interface LocalServerOptions {
   fetchImpl?: typeof fetch;
 }
 
+const RELEASES = "https://api.github.com/repos/sosmk/oumua/releases/latest";
 interface Settings { onboarded: boolean; theme: "dark" | "light" | "system"; fontSize: number; telemetry: false; updateManifest: string | null; autoSave: boolean }
 interface Connection { url: string; username: string; key: string; encrypted: boolean; connectedAt: string }
 
@@ -81,6 +84,8 @@ export async function startLocalServer(o: LocalServerOptions) {
     if (!c) return null;
     try { return { ...c, apiKey: c.encrypted ? box.open(c.key) : c.key }; } catch { return null; }
   };
+
+  const ai = new LocalAi({ box, fetchImpl: o.fetchImpl, read: () => readJson("ai.json", null), write: (v) => v ? writeJson("ai.json", v) : fs.rmSync(dataFile("ai.json"), { force: true }) });
 
   // ---------- projects on disk ----------
   // Workspace projects have id = folder name; folders opened from elsewhere get id "ext-<hash>".
@@ -151,7 +156,7 @@ export async function startLocalServer(o: LocalServerOptions) {
   // ---------- identity & desktop info ----------
   const localUser = () => { const c = connection(); return { id: "local", username: os.userInfo().username, local: true, platformRole: "developer", emailVerifiedAt: "local", notify: {}, connection: c ? { url: c.url, username: c.username } : null }; };
   r.get("/api/auth/me", () => ({ user: localUser() }));
-  r.get("/api/desktop/info", () => ({ version: VERSION, platform: process.platform, arch: process.arch, workspace, sandbox, isolation: describeSandbox(sandbox), offlineCapable: true, settings: settings(), connection: localUser().connection,
+  r.get("/api/desktop/info", () => ({ version: VERSION, platform: process.platform, arch: process.arch, workspace, sandbox, isolation: describeSandbox(sandbox), offlineCapable: true, settings: settings(), ai: ai.status(), connection: localUser().connection,
     // Accounts, Cloud and the AI assistant need a server. They stay hidden until one is open (set OUMUA_ACCOUNTS=1 for your own).
     accounts: process.env.OUMUA_ACCOUNTS === "1" || !!connection() }));
   r.get("/api/desktop/settings", () => ({ settings: settings() }));
@@ -166,6 +171,14 @@ export async function startLocalServer(o: LocalServerOptions) {
     writeJson("settings.json", s);
     return { settings: s };
   });
+
+  // ---------- the user's own AI ----------
+  const body = (ctx: Ctx) => (ctx.body ?? {}) as Record<string, unknown>;
+  r.get("/api/desktop/ai", () => ai.status());
+  r.put("/api/desktop/ai", (ctx) => ai.save(body(ctx)));
+  r.delete("/api/desktop/ai", () => ai.disconnect());
+  r.post("/api/desktop/ai/models", (ctx) => ai.models(body(ctx)));
+  r.post("/api/desktop/ai/test", (ctx) => ai.test(body(ctx)));
 
   // ---------- projects ----------
   r.get("/api/templates", () => ({ templates: Object.entries(TEMPLATES).map(([id, t]) => ({ id, description: t.description, files: Object.keys(t.files) })) }));
@@ -315,7 +328,8 @@ export async function startLocalServer(o: LocalServerOptions) {
     else throw new HttpError(400, "projectId or files is required");
     if (!files[entry]) throw new HttpError(400, `entry file '${entry}' not found`);
     const breakpoints = Array.isArray(b.breakpoints) ? (b.breakpoints as { file: string; line: number }[]).filter((x) => typeof x?.file === "string" && Number.isInteger(x?.line)).slice(0, 200) : [];
-    const h = runner.start({ mode: mode as "run", files, entry, stdin: typeof b.stdin === "string" ? b.stdin : "", args: [], breakpoints, stopOnEntry: b.stopOnEntry === true }, STUDIO_LIMITS);
+    const real = mode === "test" || mode === "check" ? null : ai.forRun(files);
+    const h = runner.start({ mode: mode as "run", files, entry, stdin: typeof b.stdin === "string" ? b.stdin : "", args: [], breakpoints, stopOnEntry: b.stopOnEntry === true, interactive: true, ...(real ? { ai: { model: real.model, limits: real.limits } } : {}) }, STUDIO_LIMITS, real?.broker);
     return { created: true, runId: h.id, entry, limits: STUDIO_LIMITS };
   });
   const getRun = (ctx: Ctx): RunHandle => { const h = runner.runs.get(ctx.params.id); if (!h) throw new HttpError(404, "run not found"); return h; };
@@ -330,6 +344,12 @@ export async function startLocalServer(o: LocalServerOptions) {
   });
   r.get("/api/runs/:id", (ctx) => { const h = getRun(ctx); const from = Math.max(0, Number(ctx.query.get("from") ?? 0) || 0); return { done: h.done, events: h.events.slice(from), next: h.events.length }; });
   r.post("/api/runs/:id/stop", (ctx) => { getRun(ctx).stop(); return { ok: true }; });
+  r.post("/api/runs/:id/answer", (ctx) => {
+    const b = (ctx.body ?? {}) as Record<string, unknown>;
+    if (!Number.isInteger(b.id) || typeof b.yes !== "boolean") throw new HttpError(400, "id and yes are required");
+    if (!getRun(ctx).answer(Number(b.id), b.yes)) throw new HttpError(409, "that question is already answered");
+    return { ok: true };
+  });
   r.post("/api/runs/:id/debug", (ctx) => {
     const h = getRun(ctx);
     const b = (ctx.body ?? {}) as Record<string, unknown>;
@@ -466,8 +486,14 @@ export async function startLocalServer(o: LocalServerOptions) {
   });
   r.delete("/api/desktop/connection", () => { try { fs.rmSync(dataFile("connection.json")); } catch { /* not connected */ } return { ok: true }; });
   // AI assistant and API keys go to the connected account (same request/response shapes as the web).
-  r.get("/api/assist/status", async () => connection() ? remoteCall("GET", "/api/assist/status") : { model: null, mock: false, usedTokens24h: 0, dailyTokenLimit: 0, actions: [], connected: false, problem: "Connect Studio to your OUMUA account to use the AI assistant (Account → Connect). Everything else works offline." });
-  r.post("/api/assist", async (ctx) => remoteCall("POST", "/api/assist", ctx.body ?? {}));
+  r.get("/api/assist/status", async () => ai.status().connected ? { model: { provider: ai.status().provider, model: ai.status().model }, problem: null, mock: false, own: true, actions: ASSIST_ACTIONS } : connection() ? remoteCall("GET", "/api/assist/status") : { model: null, mock: false, usedTokens24h: 0, dailyTokenLimit: 0, actions: [], connected: false, problem: "Connect Studio to your OUMUA account to use the AI assistant (Account → Connect). Everything else works offline." });
+  r.post("/api/assist", async (ctx) => {
+    if (!ai.status().connected) return remoteCall("POST", "/api/assist", ctx.body ?? {});
+    const { action, req } = assistRequest((ctx.body ?? {}) as Record<string, unknown>);
+    const { response, model } = await ai.ask(req, 180_000); // local models can be slow
+    const { explanation, edits } = assistAnswer(action, response);
+    return { explanation, edits, model, mock: false, usage: response.usage, note: edits.length ? "Proposed changes are not applied until you approve them." : undefined };
+  });
   r.get("/api/keys", async () => remoteCall("GET", "/api/keys"));
   // Cloud: an allow-listed pass-through to the account's /api/cloud endpoints, plus deploy-from-disk.
   for (const m of ["GET", "POST", "PUT", "PATCH", "DELETE"]) r.add(m, "/api/remote/cloud/:rest*", async (ctx) => remoteCall(m, `/api/cloud/${ctx.params.rest.split("/").map(encodeURIComponent).join("/")}${ctx.query.size ? `?${ctx.query}` : ""}`, m === "GET" ? undefined : ctx.body ?? {}));
@@ -523,8 +549,14 @@ export async function startLocalServer(o: LocalServerOptions) {
   // ---------- updates: compares this version with the published release manifest ----------
   r.get("/api/desktop/update", async () => {
     const manifest = settings().updateManifest ?? (connection() ? `${connection()!.url}/api/downloads/manifest` : null);
-    if (!manifest) return { current: VERSION, checked: false, reason: "no update source configured (connect an account or set an update manifest URL in Settings)" };
     try {
+      if (!manifest) {
+        const res = await doFetch(RELEASES, { headers: { accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(15_000) });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const tag = /^v(\d+\.\d+\.\d+)$/.exec(String((await res.json() as { tag_name?: unknown }).tag_name))?.[1];
+        if (!tag) throw new Error("no release found");
+        return { current: VERSION, checked: true, latest: tag, updateAvailable: cmpVersion(tag, VERSION) > 0, notes: "", downloadPage: "https://oumua-lang.vercel.app/#download" };
+      }
       const res = await doFetch(manifest, { signal: AbortSignal.timeout(15_000) });
       const m = await res.json() as { latest?: string; releases?: { version: string; notes?: string; date?: string }[] };
       const latest = m.latest ?? m.releases?.[0]?.version ?? null;

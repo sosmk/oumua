@@ -1,5 +1,24 @@
 # Release notes
 
+## v1.1.0 — 2026-12-24 · "Real AI in Studio"
+
+### Added
+- **Connect AI** in Studio Desktop: use a free model on your own computer with Ollama, or your own Anthropic or OpenAI-compatible key. AI tasks, agents and the assistant all use it.
+- **Allow or Deny**: when an agent wants a tool that needs approval, Studio pauses the program and asks you.
+- Output says which model answered and how many tokens it used, or that the answers were made-up samples.
+- The AI assistant works in Studio Desktop without an account.
+- Studio tells you when a new version is out.
+
+### Changed
+- A cleaner Studio: flat buttons, line icons and less clutter.
+- Time spent waiting for a model or for you doesn't count against a program's time limit.
+
+### Fixed
+- Code colors in the built-in editor were too dark to read.
+
+### Security
+- Your key is encrypted with the system keychain when there is one, is only sent to the address you saved it for, and is never visible to the programs you run.
+
 ## v1.0.0 — 2026-12-22 · "Complete ecosystem"
 
 ### Added

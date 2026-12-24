@@ -15,8 +15,8 @@ The desktop app includes the compiler and the whole toolchain. Download it from 
 **About code signing.** Installers are signed (Windows) and signed and notarized (macOS) only when the downloads page says so. An unsigned macOS app is blocked by Gatekeeper: you would have to right-click it, choose **Open**, and confirm. Windows SmartScreen warns about unsigned installers. If you're unsure, check the file's SHA-256 checksum against the downloads page first:
 
 ```sh
-shasum -a 256 OUMUA-Studio-1.0.0-mac-arm64.dmg      # macOS / Linux
-Get-FileHash OUMUA-Studio-1.0.0-win-x64.exe          # Windows PowerShell
+shasum -a 256 OUMUA-Studio-1.1.0-mac-arm64.dmg      # macOS / Linux
+Get-FileHash OUMUA-Studio-1.1.0-win-x64.exe          # Windows PowerShell
 ```
 
 On first start Studio shows a short welcome tour and creates a projects folder (`Documents/OUMUA Projects`). See [Studio Desktop](#/platform/studio-desktop).

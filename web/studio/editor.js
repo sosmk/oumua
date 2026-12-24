@@ -223,7 +223,7 @@ export class BuiltinEditor {
 
 /** Tiny markdown renderer for hover contents (code fences + paragraphs). */
 export function renderMd(md) {
-  return md.split(/```(?:oumua)?\n([\s\S]*?)```/).map((part, i) => i % 2 ? `<pre class="o-code ed-tipcode">${highlight(part.trimEnd())}</pre>` : part.trim() ? `<p>${esc(part.trim()).replace(/\n/g, "<br>")}</p>` : "").join("");
+  return md.split(/```(?:oumua)?\n([\s\S]*?)```/).map((part, i) => i % 2 ? `<pre class="o-code ed-tipcode">${highlight(part.trimEnd())}</pre>` : part.trim() ? `<p>${esc(part.trim()).replace(/`([^`\n]+)`/g, "<code>$1</code>").replace(/\n/g, "<br>")}</p>` : "").join("");
 }
 
 /** Line diff (LCS) used to preview AI-proposed edits. Returns rows of {type: "same"|"add"|"del", text}. */

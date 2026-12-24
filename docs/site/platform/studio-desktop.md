@@ -37,12 +37,16 @@ Once connected:
 
 - **Cloud view** — deploy the open project, see app status, open logs and deployment history, roll back, edit environment variables, add secrets, run workflows
 - **Marketplace packages** — **Packages: add package** installs into `oumua_modules/` and updates `oumua.lock`
-- **AI assistant** — uses your account's assistant and plan allowance
+- **AI assistant** — uses the AI you connected, or your account's assistant and plan allowance if you haven't
 - **Project sync** — explicit **Push** and **Pull** between this folder and a project in your account. If both copies changed the same file since the last sync, Studio lists the conflicts and asks before overwriting anything.
+
+## Connecting an AI
+
+Click **Connect AI** in the top bar to run your AI tasks and agents with a real model and to turn on the AI assistant. You can use a free model on your own computer or your own API key. See [Providers and configuration](#/ai/providers).
 
 ## Updates
 
-Studio checks the published release list when it starts (and from **Help → Check for Updates**) and tells you when a newer version is available, with a link to the downloads page. It doesn't install updates silently.
+Studio checks the release list on GitHub (or on your connected server) when it starts (and from **Help → Check for Updates**) and tells you when a newer version is available, with a link to the downloads page. It doesn't install updates silently.
 
 ## Where things are stored
 

@@ -53,7 +53,7 @@ async function boot() {
   if (S.user.local) {
     // Studio Desktop: projects are folders on this computer (see web/studio/desktop.js).
     const { initDesktop } = await import("/studio/desktop.js");
-    await initDesktop({ S, openProject, showDashboard, saveAll, setBottomTab, openSide, addCommands: (cs) => COMMANDS.push(...cs), removeCommands: (ids) => { for (const id of ids) { const i = COMMANDS.findIndex((c) => c.id === id); if (i >= 0) COMMANDS.splice(i, 1); } }, onSide: (f) => sideListeners.push(f), reopen: async () => { if (S.project) await openProject(S.project.id); } }).catch((e) => toast(`Desktop features unavailable: ${e.message}`, "error"));
+    await initDesktop({ S, openProject, showDashboard, saveAll, setBottomTab, openSide, addCommands: (cs) => COMMANDS.push(...cs), removeCommands: (ids) => { for (const id of ids) { const i = COMMANDS.findIndex((c) => c.id === id); if (i >= 0) COMMANDS.splice(i, 1); } }, onSide: (f) => sideListeners.push(f), onAi: (ai) => { S.ai = ai; if (S.project) { applyLayout(); refreshAiStatus(); } }, reopen: async () => { if (S.project) await openProject(S.project.id); } }).catch((e) => toast(`Desktop features unavailable: ${e.message}`, "error"));
   }
   const id = new URLSearchParams(location.search).get("project");
   if (id) return openProject(id);
@@ -500,14 +500,39 @@ function onRunEvent(e) {
       break;
     }
     case "profile": renderProfile(e.report); break;
+    case "ask": askApproval(e); break;
+    case "answered": S.asks?.get(e.id)?.(e.yes); break;
+    case "ai": S.run && (S.run.ai = e); break;
     case "pause": S.paused = e.info; S.selectedFrame = 0; renderDebug(); $("#runStatus").textContent = `paused (${e.info.reason})`; break;
     case "breakpoint": if (e.line === null) toast(`No code at ${e.file}:${e.requested}`, "warning"); break;
     case "exit": finishRun(e); break;
   }
 }
 
+/** An agent wants to use a tool that needs a person's yes. The program waits here. */
+function askApproval(e) {
+  setBottomTab("output"); $("#runStatus").textContent = "waiting for you";
+  const runId = S.run.id, d = document.createElement("div"); d.className = "st-ask"; d.dataset.testid = "ask"; d.setAttribute("role", "group"); d.setAttribute("aria-label", "Approval needed");
+  d.innerHTML = `<b>Allow this?</b><p>The AI agent <b>${esc(e.agent)}</b> wants to use <b>${esc(e.tool)}</b>:</p><code>${esc(e.tool)}(${esc(JSON.stringify(e.input))})</code><div class="o-row"><button class="o-btn o-btn--primary" data-yes>Allow</button><button class="o-btn" data-no>Deny</button></div>`;
+  const settle = (yes) => { d.classList.add("done"); d.querySelector(".o-row").innerHTML = `<span class="o-muted">${yes === null ? "The run ended before you answered." : yes ? "You allowed it." : "You denied it."}</span>`; S.asks.delete(e.id); if (S.run) $("#runStatus").textContent = "running…"; };
+  (S.asks ??= new Map()).set(e.id, settle);
+  const answer = async (yes) => { d.querySelectorAll("button").forEach((b) => (b.disabled = true)); try { await api(`/api/runs/${runId}/answer`, { method: "POST", body: { id: e.id, yes } }); } catch (x) { toast(x.message, "error"); } };
+  d.querySelector("[data-yes]").onclick = () => answer(true); d.querySelector("[data-no]").onclick = () => answer(false);
+  $("#output").append(d); $("#output").scrollTop = $("#output").scrollHeight; d.querySelector("[data-no]").focus();
+}
+/** Says where the AI answers came from, so sample answers never pass for real ones. */
+function aiNote(a) {
+  if (!a) return;
+  if (!a.sample) return out(`\nAI: ${a.calls} call${a.calls === 1 ? "" : "s"} to ${S.ai?.model ?? "your model"}, ${a.tokens.toLocaleString()} tokens\n`, "sys");
+  const p = document.createElement("span"); p.className = "sys"; p.textContent = "\nThese AI answers are made-up samples. ";
+  if (S.ai && S.run?.mode !== "test") { const l = document.createElement("a"); l.dataset.cmd = "connectAi"; l.textContent = "Connect AI"; l.setAttribute("role", "button"); l.tabIndex = 0; p.append(l, " to get real ones.\n"); } else p.append("\n");
+  $("#output").append(p);
+}
+
 function finishRun(e) {
   if (!S.run) return;
+  for (const f of [...(S.asks?.values() ?? [])]) f(null);
+  aiNote(S.run.ai);
   const mode = S.run.mode;
   S.es?.close(); S.es = null; S.run = null;
   if (e.killed) out(`\n■ ${e.killed}\n`, "err");
@@ -570,9 +595,10 @@ function renderProfile(r) {
 async function refreshAiStatus() {
   try {
     const s = await api("/api/assist/status");
-    $("#aiModel").textContent = s.model ? `${s.model.provider}:${s.model.model}` : "not configured";
+    $("#aiModel").textContent = s.model ? (s.own ? s.model.model : `${s.model.provider}:${s.model.model}`) : "not connected";
     $("#aiModel").className = `o-badge ${s.mock ? "o-badge--warning" : ""}`;
     $("#aiModel").title = s.mock ? "Mock provider: answers are placeholders. Configure OUMUA_ASSIST_MODEL and a provider key on the server." : "";
+    if (s.own) { $("#aiUsage").textContent = "Answers can be wrong. Check them."; return; }
     $("#aiUsage").textContent = `${s.usedTokens24h.toLocaleString()} / ${s.dailyTokenLimit.toLocaleString()} tokens today`;
   } catch (e) { $("#aiModel").textContent = "unavailable"; }
 }
@@ -581,12 +607,12 @@ async function assist(action, prompt = "") {
   if (!S.project) return;
   if (!$("#ai").classList.contains("o-hidden") === false) toggleAi(true);
   const selection = S.editor?.selectionText?.() ?? "";
-  aiMsg(`<b>${esc(action)}</b>${prompt ? `: ${esc(prompt)}` : ""}${selection ? `<div class="o-muted">on ${selection.split("\n").length} selected line(s)</div>` : ""}`, "user");
+  aiMsg(`<b>${esc(action[0].toUpperCase() + action.slice(1))}</b>${prompt ? `: ${esc(prompt)}` : ""}${selection ? `<div class="o-muted">on ${selection.split("\n").length} selected line(s)</div>` : ""}`, "user");
   const pending = aiMsg(`<span class="o-spinner"></span> Thinking…`);
   const files = Object.fromEntries([...S.files].filter(([p]) => p.endsWith(".oum") || p === "oumua.toml").map(([p, f]) => [p, f.content]));
   try {
     const r = await api("/api/assist", { method: "POST", body: { action, prompt, file: S.active, selection, files, diagnostics: Object.entries(S.diags).flatMap(([file, ds]) => ds.map((d) => ({ file, line: d.range.line, code: d.code, message: d.message }))) } });
-    pending.innerHTML = `${r.mock ? `<div class="o-alert o-alert--warning" style="margin-bottom:8px">Mock provider — configure a real model on the server for useful answers.</div>` : ""}${renderMd(r.explanation || "(no explanation)")}<div class="o-muted" style="font-size:11px;margin-top:6px">${esc(r.model)} · ${r.usage.inputTokens + r.usage.outputTokens} tokens</div>`;
+    pending.innerHTML = `${r.mock ? `<div class="o-alert o-alert--warning" style="margin-bottom:8px">This is a made-up sample answer. No AI is connected.</div>` : ""}${renderMd(r.explanation || "(no explanation)")}<div class="o-muted" style="font-size:11px;margin-top:6px">${esc(r.model)} · ${r.usage.inputTokens + r.usage.outputTokens} tokens</div>`;
     for (const edit of r.edits) pending.append(diffCard(edit));
     refreshAiStatus();
   } catch (e) { pending.innerHTML = `<div class="o-alert o-alert--error">${esc(e.message)}</div>`; }
@@ -637,7 +663,7 @@ async function replaceAll() {
 
 // ------------------------------------------------------------------ layout
 function applyLayout() {
-  if (document.documentElement.dataset.accounts === "off") { prefs.aiOpen = false; if (prefs.side === "cloud") prefs.side = "explorer"; }
+  if (document.documentElement.dataset.accounts === "off") { if (!S.ai?.connected) prefs.aiOpen = false; if (prefs.side === "cloud") prefs.side = "explorer"; }
   const w = $("#workspace");
   w.style.setProperty("--side-w", `${prefs.sideW}px`);
   w.style.setProperty("--ai-w", `${prefs.aiW}px`);
@@ -666,7 +692,10 @@ function showSide(name, keep) {
 const sideListeners = [];
 /** Opens a sidebar view without toggling it closed when it is already showing. */
 function openSide(name) { prefs.sideOpen = true; $("#workspace").classList.remove("side-closed"); showSide(name, true); savePrefs(); }
-function toggleAi(force) { prefs.aiOpen = force ?? !prefs.aiOpen; savePrefs(); applyLayout(); }
+function toggleAi(force) {
+  if (S.ai && !S.ai.connected && document.documentElement.dataset.accounts === "off") return runCmd("connectAi");
+  prefs.aiOpen = force ?? !prefs.aiOpen; savePrefs(); applyLayout();
+}
 function setBottomTab(name) {
   prefs.bottomOpen = true; $(".st-center").classList.remove("bottom-closed");
   $$("[data-btab]").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.btab === name)));

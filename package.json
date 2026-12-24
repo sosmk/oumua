@@ -1,6 +1,6 @@
 {
   "name": "oumua",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "OUMUA \u2014 a statically typed, AI-native programming language: compiler, VM, CLI, Studio IDE, platform backend and package registry.",
   "type": "module",
   "license": "Apache-2.0",

@@ -3,7 +3,7 @@
 The `oumua` command. Run `oumua help` for this summary in your terminal.
 
 ```text
-OUMUA 1.0.0 — one language, infinite possibilities.
+OUMUA 1.1.0 — one language, infinite possibilities.
 
 Usage: oumua <command> [options]
 

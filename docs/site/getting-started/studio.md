@@ -14,6 +14,10 @@ OUMUA Studio is the IDE for OUMUA. It comes in two forms with the same editor:
 | Bottom panel | Output, Problems, Tests, Profiler, Terminal (desktop) |
 | Status bar | Editor engine, cursor position, language |
 
+## Connect an AI
+
+In Studio Desktop, click **Connect AI** in the top bar. You can use a free model on your own computer, or your own Claude or OpenAI key. It powers your AI tasks and agents, and the assistant. Until then, AI code runs with made-up sample answers. See [Providers and configuration](#/ai/providers).
+
 ## Everyday keys
 
 | Action | Shortcut |

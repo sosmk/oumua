@@ -6,6 +6,7 @@
 // Every stdout line is one JSON event.
 import * as readline from "node:readline";
 import { AiRouter } from "../../src/ai/router.js";
+import { AiConfigError, AiHost, AiProviderError, AiResponse, ApprovalRequest, ResolvedModel } from "../../src/ai/types.js";
 import type { MockStep } from "../../src/ai/providers.js";
 import { compile } from "../../src/compiler.js";
 import { DebugSession, PauseController, StepMode } from "../../src/debug/session.js";
@@ -23,6 +24,30 @@ export interface RunJob {
   instructionBudget?: number;
   breakpoints?: { file: string; line: number }[];
   stopOnEntry?: boolean;
+  /** A person is watching: ask them before an agent uses a tool that needs approval. */
+  interactive?: boolean;
+  /** Real AI, provided by the parent process. This process never learns the key or the address. */
+  ai?: { model: ResolvedModel; limits?: AiHost["limits"] };
+}
+
+/** Real AI by way of the parent: only provider-neutral requests leave this process. */
+function brokeredAi(ai: NonNullable<RunJob["ai"]>, approve: (r: ApprovalRequest) => Promise<boolean>, waiting: Map<number, (m: any) => void>): AiHost {
+  let seq = 0;
+  return {
+    resolve: () => ai.model, approve, limits: ai.limits,
+    complete: (_m, req, signal) => new Promise<AiResponse>((resolve, reject) => {
+      const id = ++seq;
+      const abort = () => { waiting.delete(id); emit({ t: "ai-cancel", id }); reject(new AiProviderError("the request was cancelled", true)); };
+      if (signal.aborted) return reject(new AiProviderError("the request was cancelled", true));
+      signal.addEventListener("abort", abort, { once: true });
+      waiting.set(id, (m) => {
+        signal.removeEventListener("abort", abort);
+        if (m.response) resolve(m.response as AiResponse);
+        else reject(m.config ? new AiConfigError(m.error) : new AiProviderError(String(m.error), m.retryable === true, m.status));
+      });
+      emit({ t: "ai-request", id, req });
+    }),
+  };
 }
 
 const emit = (ev: Record<string, unknown>) => { process.stdout.write(JSON.stringify(ev) + "\n"); };
@@ -49,7 +74,16 @@ async function main() {
   const lines: string[] = [];
   const waiters: ((l: string | null) => void)[] = [];
   let closed = false;
-  rl.on("line", (l) => { const w = waiters.shift(); if (w) w(l); else lines.push(l); });
+  const aiWaits = new Map<number, (m: any) => void>(), askWaits = new Map<number, (yes: boolean) => void>();
+  rl.on("line", (l) => {
+    // Answers can arrive at any time, also while the debugger is waiting for its next command.
+    if (l.startsWith('{"cmd":"ai-reply"') || l.startsWith('{"cmd":"answer"')) {
+      const m = JSON.parse(l);
+      if (m.cmd === "answer") { askWaits.get(m.id)?.(m.yes === true); askWaits.delete(m.id); } else { const f = aiWaits.get(m.id); aiWaits.delete(m.id); f?.(m); }
+      return;
+    }
+    const w = waiters.shift(); if (w) w(l); else lines.push(l);
+  });
   rl.on("close", () => { closed = true; for (const w of waiters.splice(0)) w(null); });
   const next = (): Promise<string | null> => lines.length ? Promise.resolve(lines.shift()!) : closed ? Promise.resolve(null) : new Promise((r) => waiters.push(r));
 
@@ -70,8 +104,17 @@ async function main() {
   const host = new SandboxHost(job.files, job.stdin ?? "", job.args ?? []);
   let fixtures: Record<string, MockStep[]> = {};
   try { if (job.files["tests/ai-fixtures.json"]) fixtures = JSON.parse(job.files["tests/ai-fixtures.json"]); } catch { /* ignore malformed fixtures */ }
-  // AI inside the sandbox only ever reaches the offline mock provider; no keys exist here.
-  host.ai = new AiRouter({ settings: { models: { default: "mock:sandbox" }, pricing: {} }, env: () => undefined, forceProvider: "mock", mockFixtures: fixtures, approve: async () => false });
+  // No keys exist here. Without `job.ai`, every model is the offline mock provider.
+  // Tests always use the scripted answers, so they give the same result every time.
+  let asks = 0;
+  const approve = async (q: ApprovalRequest) => {
+    if (!job.interactive || job.mode === "test") return false;
+    host.flush();
+    return new Promise<boolean>((resolve) => { const id = ++asks; askWaits.set(id, resolve); emit({ t: "ask", id, agent: q.agent, tool: q.tool, input: q.input }); });
+  };
+  const real = job.ai && job.mode !== "test";
+  host.ai = real ? brokeredAi(job.ai!, approve, aiWaits)
+    : new AiRouter({ settings: { models: { default: "mock:sandbox" }, pricing: {} }, env: () => undefined, forceProvider: "mock", mockFixtures: fixtures, approve });
   const program = r.program!;
   const opts = { instructionBudget: job.instructionBudget ?? 0 };
 
@@ -133,7 +176,7 @@ async function main() {
     return;
   }
   host.flush();
-  if (vm.aiLedger.length) emit({ t: "ai", calls: vm.aiLedger.length });
+  if (vm.aiLedger.length) emit({ t: "ai", calls: vm.aiLedger.length, sample: !real, tokens: vm.aiLedger.reduce((s, c) => s + c.inputTokens + c.outputTokens, 0) });
   emit({ t: "exit", code: 0 });
 }
 

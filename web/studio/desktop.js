@@ -17,9 +17,11 @@ export async function initDesktop(hooks) {
   document.documentElement.dataset.accounts = info.accounts ? "on" : "off";
   injectChrome();
   const needsAccount = new Set(["cloudPanel", "deploy", "syncPush", "syncPull", "connect"]);
-  if (!info.accounts) hooks.removeCommands(["toggleAi", "account"]);
+  if (!info.accounts) hooks.removeCommands(["account"]);
+  setAi(info.ai);
   hooks.addCommands([
     { id: "openFolder", title: "Open folder…", run: openFolder },
+    { id: "connectAi", title: "Connect AI", run: connectAi },
     { id: "newTerminal", title: "Terminal: new terminal", key: "Ctrl+`", run: () => newTerminal() },
     { id: "gitPanel", title: "Git: show changes", run: () => H.openSide("git") },
     { id: "cloudPanel", title: "Cloud: deploy and manage", run: () => H.openSide("cloud") },
@@ -42,13 +44,13 @@ function injectChrome() {
   head.insertAdjacentHTML("beforeend", `<button class="o-btn" data-cmd="openFolder" data-testid="open-folder">Open folder</button>`);
   head.insertAdjacentHTML("afterend", `<div class="o-card desk-strip" data-testid="desk-strip">
     <img src="/ds/brand/icon.svg" alt="" width="40" height="40">
-    <div class="o-grow"><b>OUMUA Studio ${esc(info.version)}</b> <span class="o-badge o-badge--success">works offline</span>
-      <div class="o-help">Projects folder: <code>${esc(info.workspace)}</code> · Programs run in ${esc(info.isolation)}</div></div>
-    <div id="deskConn"></div></div><div id="deskUpdate"></div>`);
+    <div class="o-grow"><b>OUMUA Studio ${esc(info.version)}</b> <span class="o-help">works offline</span>
+      <div class="o-help">Projects folder: <code>${esc(info.workspace)}</code></div></div>
+    <div id="deskConn"></div></div><div class="desk-ai" id="deskAi" data-testid="desk-ai"></div><div id="deskUpdate"></div>`);
   renderConn();
   // Activity bar: Git and Cloud views.
   const search = $("[data-side=search]");
-  search.insertAdjacentHTML("afterend", `<button class="st-act" data-side="git" data-tooltip="Source control (Git)" data-testid="side-git">⎇</button><button class="st-act" data-side="cloud" data-tooltip="Cloud" data-testid="side-cloud">☁</button>`);
+  search.insertAdjacentHTML("afterend", `<button class="st-act" data-side="git" data-tooltip="Source control (Git)" data-testid="side-git" aria-label="Source control"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="4.500" r="2"/><circle cx="6" cy="15.500" r="2"/><circle cx="14" cy="7" r="2"/><path d="M6 6.500v7M14 9c0 3-4 2.500-7 5"/></svg></button><button class="st-act" data-side="cloud" data-tooltip="Cloud" data-testid="side-cloud" aria-label="Cloud"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15.500a3.500 3.500 0 0 1-.3-7 4.500 4.500 0 0 1 8.700-.6A3.800 3.800 0 0 1 14 15.500z"/></svg></button>`);
   $("#side").insertAdjacentHTML("beforeend", `
     <section data-panel="git" class="o-hidden"><div class="st-sidehead"><span>Source control</span><span class="o-grow"></span><button class="o-btn o-btn--ghost o-btn--sm" id="gitRefresh" data-tooltip="Refresh">⟳</button></div><div id="gitBody" class="desk-pane" data-testid="git-body"></div></section>
     <section data-panel="cloud" class="o-hidden"><div class="st-sidehead"><span>Cloud</span><span class="o-grow"></span><button class="o-btn o-btn--ghost o-btn--sm" id="cloudRefresh" data-tooltip="Refresh">⟳</button></div><div id="cloudBody" class="desk-pane" data-testid="cloud-body"></div></section>`);
@@ -66,11 +68,79 @@ function injectChrome() {
 
 function renderConn() {
   const el = $("#deskConn"); if (!el) return;
-  if (!info.accounts) { el.innerHTML = `<span class="o-muted">Accounts and Cloud are coming later</span>`; return; }
+  if (!info.accounts) { el.innerHTML = ""; return; }
   const c = info.connection;
   el.innerHTML = c ? `<span class="o-badge o-badge--success">connected</span> <span class="o-muted">${esc(c.username)} @ ${esc(new URL(c.url).host)}</span>`
     : `<button class="o-btn o-btn--sm" data-cmd="connect" data-testid="connect">Connect account</button>`;
   $("#accountBtn").textContent = c ? c.username : "Connect";
+}
+
+// ------------------------------------------------------------------ the user's own AI
+const AI_NAMES = { ollama: "Ollama", anthropic: "Claude", openai: "OpenAI" };
+function setAi(ai) {
+  info.ai = ai;
+  const b = $("#aiBtn"); b.classList.remove("o-hidden"); b.textContent = ai.connected ? `AI: ${ai.model}` : "Connect AI"; b.classList.toggle("on", ai.connected); b.classList.toggle("o-btn--ghost", ai.connected);
+  H.onAi(ai);
+  const d = $("#deskAi"); if (!d) return;
+  d.innerHTML = ai.connected ? `<div class="o-grow"><b>AI is connected</b><div class="o-help">Your programs and the assistant use <code>${esc(ai.model)}</code> ${ai.provider === "ollama" ? "on this computer" : `through ${esc(new URL(ai.baseUrl).host)}`}.</div></div><button class="o-btn" data-cmd="connectAi">Change</button>`
+    : `<div class="o-grow"><b>Connect an AI</b><div class="o-help">Until you do, AI code runs with made-up sample answers. You can use a free model on your own computer.</div></div><button class="o-btn o-btn--primary" data-cmd="connectAi">Connect AI</button>`;
+}
+export async function connectAi() {
+  const now = info.ai, box = document.createElement("form"); box.className = "o-stack ai-form"; box.dataset.testid = "ai-form"; box.noValidate = true;
+  box.innerHTML = `<p>Your programs and the assistant will use the model you pick here.</p>
+    <fieldset class="ai-where"><legend class="o-sr">Where your AI runs</legend>
+      <label><input type="radio" name="provider" value="ollama"><span><b>On this computer, with Ollama</b><small>Free and private. No account or key.</small></span></label>
+      <label><input type="radio" name="provider" value="anthropic"><span><b>Claude</b><small>Needs an API key from Anthropic. You pay them for what you use.</small></span></label>
+      <label><input type="radio" name="provider" value="openai"><span><b>OpenAI or compatible</b><small>Needs an API key. Works with any service that copies OpenAI's API.</small></span></label></fieldset>
+    <div class="o-help" id="aiHow"></div>
+    <label class="o-field" id="aiUrlRow"><span class="o-label">Address</span><input class="o-input" name="baseUrl" autocomplete="off" spellcheck="false" data-testid="ai-url"></label>
+    <label class="o-field" id="aiKeyRow"><span class="o-label">API key</span><input class="o-input" name="key" type="password" autocomplete="off" data-testid="ai-key"></label>
+    <label class="o-field"><span class="o-label">Model</span><input class="o-input" name="model" list="aiModels" autocomplete="off" spellcheck="false" placeholder="Pick one, or type its name" data-testid="ai-model"><datalist id="aiModels"></datalist></label>
+    <div id="aiSay" role="status" data-testid="ai-say"></div>
+    <div class="o-row ai-foot"><button class="o-btn o-btn--ghost" type="button" id="aiOff">Disconnect</button><span class="o-grow"></span><button class="o-btn" type="button" id="aiCancel">Cancel</button><button class="o-btn o-btn--primary" type="submit" data-testid="ai-save">Test and save</button></div>`;
+  const f = box.elements, q = (s) => box.querySelector(s), provider = () => f.provider.value;
+  const say = (text, kind = "") => { q("#aiSay").innerHTML = text ? `<div class="o-alert ${kind ? `o-alert--${kind}` : ""}">${esc(text)}</div>` : ""; };
+  const form = () => ({ provider: provider(), baseUrl: f.baseUrl.value, key: f.key.value, model: f.model.value });
+  const same = () => now.connected && now.provider === provider();
+  let ask = 0;
+  const loadModels = async () => {
+    const n = ++ask; q("#aiModels").replaceChildren();
+    if (provider() !== "ollama" && !f.key.value && !(same() && now.hasKey)) return;
+    try {
+      const { models } = await api("/api/desktop/ai/models", { method: "POST", body: form() });
+      if (n !== ask) return;
+      q("#aiModels").append(...models.map((m) => new Option(m)));
+      if (provider() === "ollama" && !models.length) say("Ollama is running, but it has no models yet. In a terminal, run: ollama pull llama3.2", "warning");
+      else { say(models.length > 1 ? `Found ${models.length} models. Click the Model box to pick one.` : models.length ? "Found your model." : ""); if (!f.model.value && models.length === 1) f.model.value = models[0]; }
+    } catch (e) { if (n === ask) say(e.message, "warning"); }
+  };
+  const choose = () => {
+    const p = provider(); say("");
+    q("#aiHow").innerHTML = p === "ollama" ? `Install it from <a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com</a>, open it, then run <code>ollama pull llama3.2</code> in a terminal.`
+      : `Your key stays on this computer. Programs you run never see it. Their text, and code you send the assistant, goes to ${p === "anthropic" ? "Anthropic" : "the address below"}.`;
+    q("#aiUrlRow").classList.toggle("o-hidden", p === "anthropic"); q("#aiKeyRow").classList.toggle("o-hidden", p === "ollama");
+    f.baseUrl.placeholder = p === "ollama" ? "http://127.0.0.1:11434" : "https://api.openai.com"; f.baseUrl.value = same() && !now.defaultUrl ? now.baseUrl : "";
+    f.key.value = ""; f.key.placeholder = same() && now.hasKey ? "Saved. Leave empty to keep it." : "Paste your key"; f.model.value = same() ? now.model : "";
+    loadModels();
+  };
+  f.provider.value = now.connected ? now.provider : "ollama";
+  box.querySelectorAll("[name=provider]").forEach((x) => (x.onchange = choose)); f.key.onchange = loadModels; f.baseUrl.onchange = loadModels;
+  q("#aiOff").classList.toggle("o-hidden", !now.connected);
+  const done = dialog("Connect AI", box, { actions: [] }), close = (v) => box.closest(".o-dialog").close(v);
+  q("#aiCancel").onclick = () => close(null);
+  q("#aiOff").onclick = async () => { setAi(await api("/api/desktop/ai", { method: "DELETE" })); toast("AI disconnected", "success"); close(null); };
+  const save = async () => { setAi(await api("/api/desktop/ai", { method: "PUT", body: form() })); toast(`Connected to ${f.model.value.trim()}`, "success"); close("ok"); };
+  box.onsubmit = async (e) => {
+    e.preventDefault(); const b = q("[type=submit]"); if (b.disabled) return; b.disabled = true; b.textContent = "Testing…"; say(provider() === "ollama" ? "Asking the model a question. The first time can take a minute." : "Asking the model a question…");
+    try { await api("/api/desktop/ai/test", { method: "POST", body: form() }); await save(); }
+    catch (x) {
+      say(x.message, "error");
+      if (x.status === 502) { const s = Object.assign(document.createElement("button"), { type: "button", className: "o-btn o-btn--sm", textContent: "Save anyway" }); s.style.marginTop = "10px"; s.onclick = () => save().catch((y) => say(y.message, "error")); q("#aiSay").append(s); }
+    }
+    b.disabled = false; b.textContent = "Test and save";
+  };
+  choose();
+  return done;
 }
 
 // ------------------------------------------------------------------ folders & onboarding
@@ -90,20 +160,21 @@ async function openFolder() {
 async function onboarding() {
   const steps = [
     { title: "Welcome to OUMUA Studio", html: `<img src="/ds/brand/illustration-hero.svg" alt="" style="width:100%;max-height:200px;object-fit:contain"><p>OUMUA Studio is an editor, compiler, debugger and profiler for the OUMUA language. Everything you need to write and run programs works on this computer, even offline.</p><p class="o-help">Your projects live in <code>${esc(info.workspace)}</code>.</p>` },
-    { title: "Create your first project", html: `<p>Pick a starting point. You can open any existing OUMUA folder later with <b>Open folder</b>.</p><div class="o-stack" id="obTpl"><label class="o-check"><input type="radio" name="tpl" value="hello" checked> Hello — a small program with a test</label><label class="o-check"><input type="radio" name="tpl" value="ai"> AI — a typed AI task and an agent (runs offline with the mock provider)</label><label class="o-check"><input type="radio" name="tpl" value="library"> Library — a reusable package</label><label class="o-check"><input type="radio" name="tpl" value=""> Skip for now</label></div>` },
+    { title: "Create your first project", html: `<p>Pick a starting point. You can open any existing OUMUA folder later with <b>Open folder</b>.</p><div class="o-stack" id="obTpl"><label class="o-check"><input type="radio" name="tpl" value="hello" checked> Hello — a small program with a test</label><label class="o-check"><input type="radio" name="tpl" value="ai"> AI — a typed AI task and a test</label><label class="o-check"><input type="radio" name="tpl" value="library"> Library — a reusable package</label><label class="o-check"><input type="radio" name="tpl" value=""> Skip for now</label></div>` },
     { id: "connect", title: "Connect your account (optional)", html: `<p>Connecting unlocks OUMUA Cloud deployments, Marketplace packages, the AI assistant and project sync. You can do this any time from the Account button.</p><p class="o-help">You'll need an API key from Account → API keys on the OUMUA website.</p>` },
+    { id: "ai", title: "Connect an AI (optional)", html: `<p>Oumua programs can call AI. Connect a free model on this computer, or use your own Claude or OpenAI key.</p><p class="o-help">Without one, AI code still runs, but with made-up sample answers. You can connect any time from the top bar.</p>` },
     { title: "You're ready", html: `<img src="/ds/brand/illustration-success.svg" alt="" style="width:100%;max-height:160px;object-fit:contain"><p>Press <span class="o-kbd">${keyLabel("Ctrl+Enter")}</span> to run, <span class="o-kbd">F5</span> to debug and <span class="o-kbd">${keyLabel("Ctrl+Shift+P")}</span> for every command. The Learning Center and documentation are linked from the Help menu.</p>` },
   ].filter((s) => info.accounts || s.id !== "connect");
   let tpl = "hello";
   for (let i = 0; i < steps.length; i++) {
     const box = document.createElement("div"); box.className = "o-stack desk-onboard"; box.dataset.testid = `onboard-${i}`;
     box.innerHTML = `<div class="o-help">Step ${i + 1} of ${steps.length}</div>${steps[i].html}`;
-    const actions = steps[i].id === "connect" ? [{ label: "Skip", value: "next" }, { label: "Connect now", value: "connect", primary: true }] : [{ label: i ? "Back" : "Skip tour", value: i ? "back" : "skip" }, { label: i === steps.length - 1 ? "Start" : "Next", value: "next", primary: true }];
+    const actions = steps[i].id === "connect" || steps[i].id === "ai" ? [{ label: "Skip", value: "next" }, { label: "Connect now", value: "connect", primary: true }] : [{ label: i ? "Back" : "Skip tour", value: i ? "back" : "skip" }, { label: i === steps.length - 1 ? "Start" : "Next", value: "next", primary: true }];
     const r = await dialog(steps[i].title, box, { actions });
     if (i === 1) tpl = box.querySelector("input[name=tpl]:checked")?.value ?? "";
     if (r === "skip" || r === null) break;
     if (r === "back") { i -= 2; continue; }
-    if (r === "connect") await connectDialog();
+    if (r === "connect") { if (steps[i].id === "ai") await connectAi(); else await connectDialog(); }
   }
   await api("/api/desktop/settings", { method: "PUT", body: { onboarded: true } });
   info.settings.onboarded = true;

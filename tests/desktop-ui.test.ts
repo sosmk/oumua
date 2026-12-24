@@ -44,6 +44,8 @@ describe("Studio Desktop UI (browser + local server)", { skip: chromium ? false 
     await page.waitForSelector("[data-testid=onboard-2]");
     await page.click(".o-dialog button:has-text('Skip')");
     await page.waitForSelector("[data-testid=onboard-3]");
+    await page.click(".o-dialog button:has-text('Skip')"); // no AI yet
+    await page.waitForSelector("[data-testid=onboard-4]");
     await page.click(".o-dialog .o-btn--primary"); // Start
     await page.waitForSelector("#workspace:not(.o-hidden)");
     await page.waitForFunction(() => (window as any).__studio.S.active === "src/main.oum");
@@ -113,7 +115,7 @@ describe("Studio Desktop UI (browser + local server)", { skip: chromium ? false 
 
   it("had no unexpected browser errors", () => { assert.deepEqual(errors, []); });
 
-  it("hides accounts, Cloud and the assistant until a server is open, and shows Mac shortcuts on a Mac", async () => {
+  it("hides accounts and Cloud until a server is open, offers to connect an AI, and shows Mac shortcuts on a Mac", async () => {
     delete process.env.OUMUA_ACCOUNTS;
     const L2 = await startLocalServer({ workspace: path.join(tmp, "ws2"), dataDir: path.join(tmp, "data2"), secretKey: "33".repeat(32), sandbox: "none" });
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -124,21 +126,26 @@ describe("Studio Desktop UI (browser + local server)", { skip: chromium ? false 
       await p.waitForSelector("[data-testid=onboard-0]");
       await p.click(".o-dialog .o-btn--primary");
       await p.waitForSelector("[data-testid=onboard-1]");
-      assert.match(await p.textContent("[data-testid=onboard-1]"), /Step 2 of 3/);
+      assert.match(await p.textContent("[data-testid=onboard-1]"), /Step 2 of 4/);
       await p.click(".o-dialog .o-btn--primary");
       await p.waitForSelector("[data-testid=onboard-2]");
-      assert.match(await p.textContent("[data-testid=onboard-2]"), /⌘Enter to run.*⇧⌘P/);
+      await p.click(".o-dialog button:has-text('Skip')");
+      await p.waitForSelector("[data-testid=onboard-3]");
+      assert.match(await p.textContent("[data-testid=onboard-3]"), /⌘Enter to run.*⇧⌘P/);
       await p.click(".o-dialog .o-btn--primary");
       await p.waitForSelector("#workspace:not(.o-hidden)");
       await p.waitForFunction(() => (window as any).__studio.S.active === "src/main.oum");
-      for (const sel of ["[data-testid=side-cloud]", "[data-testid=ai-toggle]", "#accountBtn", "#ai", "[data-panel=cloud]"]) assert.equal(await p.isVisible(sel), false, sel);
+      for (const sel of ["[data-testid=side-cloud]", "#accountBtn", "#ai", "[data-panel=cloud]"]) assert.equal(await p.isVisible(sel), false, sel);
       assert.equal(await p.isVisible("[data-panel=explorer]"), true);
+      await p.click("[data-testid=ai-toggle]"); // nothing connected: the assistant button leads to Connect AI
+      await p.waitForSelector("[data-testid=ai-form]");
+      await p.keyboard.press("Escape");
       await p.keyboard.press("Meta+Enter");
       await p.waitForFunction(() => /✔ finished/.test(document.querySelector("#output")!.textContent!));
       await p.keyboard.press("Meta+Shift+P");
       await p.waitForSelector(".st-palette .o-menu-item");
       const cmds = await p.textContent(".st-palette");
-      assert.ok(!/Cloud|Sync:|Account|AI assistant/.test(cmds!), cmds!);
+      assert.ok(!/Cloud|Sync:|Account/.test(cmds!), cmds!);
       if (process.env.SHOT) { await p.keyboard.press("Escape"); await p.screenshot({ path: process.env.SHOT }); }
     } finally { await ctx.close(); await L2.close(); }
   });

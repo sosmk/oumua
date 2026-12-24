@@ -54,4 +54,16 @@ Set the app's AI model in its settings and add the provider key as an encrypted 
 
 ## In Studio
 
-The Studio AI assistant is configured by the server operator (`OUMUA_ASSIST_MODEL` and a provider key on the server). Its usage counts against your plan's daily token allowance.
+**Studio Desktop** uses the AI you connect to it. Click **Connect AI** in the top bar and choose where it runs:
+
+- **Ollama:** free, on your own computer, with no account. Install [Ollama](https://ollama.com/download), then run `ollama pull llama3.2` in a terminal. Check that your computer meets Ollama's requirements first.
+- **Claude:** your own Anthropic API key. Anthropic charges you for what you use.
+- **OpenAI or compatible:** your own key, plus the service's address if it isn't OpenAI.
+
+The model you pick is used by the AI assistant and by every program you run, whatever `model` or `oumua.toml` says. Your `[ai]` limits and prices still apply. Tests keep using the mock, so they stay free and give the same result each time.
+
+When an agent wants a tool from its `approve` list, the program pauses and Studio asks you to allow or deny it. Until you connect an AI, programs run with made-up sample answers, and the output says so.
+
+Your key is encrypted with your system's keychain when there is one. Studio itself makes the calls, so the programs you run never see the key. One run can make up to 200 calls.
+
+**Web Studio** uses the assistant model set by the server operator (`OUMUA_ASSIST_MODEL` and a provider key on the server). Its usage counts against your plan's daily token allowance.

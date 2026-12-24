@@ -39,6 +39,7 @@ The host's own permissions still apply on top (for example `--deny-net` or a Clo
 Tools in `approve` require a yes for **each** call.
 
 - **CLI:** asks in the terminal. In non-interactive runs (CI), approval-gated calls are denied unless you pass `--ai-approve=all`; `--ai-approve=none` denies them all.
+- **Studio Desktop:** pauses the program and shows Allow and Deny buttons.
 - **Hosted runs:** approval-gated calls are denied (there is nobody to ask) and the model is told so.
 - A denied call is reported to the model as denied; if the agent can't finish, it fails with kind `denied`.
 

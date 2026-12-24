@@ -25,7 +25,7 @@ import { pkgCommand, PKG_COMMANDS, readSecretLine } from "./cli-pkg.js";
 import { cloudCommand, CLOUD_COMMANDS } from "./cli-cloud.js";
 import { PkgError } from "./pkg/manager.js";
 
-export const VERSION = "1.0.0";
+export const VERSION = "1.1.0";
 
 const EXIT = { ok: 0, fail: 1, usage: 2, panic: 101 };
 const color = process.stderr.isTTY && !process.env.NO_COLOR;
