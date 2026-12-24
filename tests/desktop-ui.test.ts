@@ -20,6 +20,7 @@ describe("Studio Desktop UI (browser + local server)", { skip: chromium ? false 
   let L: Awaited<ReturnType<typeof startLocalServer>>, s: Awaited<ReturnType<typeof startPlatform>>, browser: any, page: any, key = "";
   const errors: string[] = [];
   before(async () => {
+    process.env.OUMUA_ACCOUNTS = "1"; // the account screens are hidden unless a server is open
     s = await startPlatform();
     const dev = await signUp(s, "deskui");
     key = (await dev.post("/api/keys", { name: "desktop" })).data.key;
@@ -30,7 +31,7 @@ describe("Studio Desktop UI (browser + local server)", { skip: chromium ? false 
     page.on("pageerror", (e: Error) => errors.push(e.message));
     page.on("console", (m: any) => { if (m.type() === "error" && !/cdn\.jsdelivr|ERR_|Failed to load resource/.test(m.text())) errors.push(m.text()); });
   });
-  after(async () => { await browser?.close(); await L?.close(); await s?.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
+  after(async () => { delete process.env.OUMUA_ACCOUNTS; await browser?.close(); await L?.close(); await s?.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
 
   it("shows first-run onboarding and creates the first project on disk", async () => {
     await page.goto(L.authUrl);
@@ -111,4 +112,34 @@ describe("Studio Desktop UI (browser + local server)", { skip: chromium ? false 
   });
 
   it("had no unexpected browser errors", () => { assert.deepEqual(errors, []); });
+
+  it("hides accounts, Cloud and the assistant until a server is open, and shows Mac shortcuts on a Mac", async () => {
+    delete process.env.OUMUA_ACCOUNTS;
+    const L2 = await startLocalServer({ workspace: path.join(tmp, "ws2"), dataDir: path.join(tmp, "data2"), secretKey: "33".repeat(32), sandbox: "none" });
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const p = await ctx.newPage();
+    try {
+      await p.addInitScript(() => { Object.defineProperty(navigator, "platform", { get: () => "MacIntel" }); localStorage.setItem("oumua.studio.v1", JSON.stringify({ editor: "builtin", aiOpen: true, side: "cloud" })); });
+      await p.goto(L2.authUrl);
+      await p.waitForSelector("[data-testid=onboard-0]");
+      await p.click(".o-dialog .o-btn--primary");
+      await p.waitForSelector("[data-testid=onboard-1]");
+      assert.match(await p.textContent("[data-testid=onboard-1]"), /Step 2 of 3/);
+      await p.click(".o-dialog .o-btn--primary");
+      await p.waitForSelector("[data-testid=onboard-2]");
+      assert.match(await p.textContent("[data-testid=onboard-2]"), /⌘Enter to run.*⇧⌘P/);
+      await p.click(".o-dialog .o-btn--primary");
+      await p.waitForSelector("#workspace:not(.o-hidden)");
+      await p.waitForFunction(() => (window as any).__studio.S.active === "src/main.oum");
+      for (const sel of ["[data-testid=side-cloud]", "[data-testid=ai-toggle]", "#accountBtn", "#ai", "[data-panel=cloud]"]) assert.equal(await p.isVisible(sel), false, sel);
+      assert.equal(await p.isVisible("[data-panel=explorer]"), true);
+      await p.keyboard.press("Meta+Enter");
+      await p.waitForFunction(() => /✔ finished/.test(document.querySelector("#output")!.textContent!));
+      await p.keyboard.press("Meta+Shift+P");
+      await p.waitForSelector(".st-palette .o-menu-item");
+      const cmds = await p.textContent(".st-palette");
+      assert.ok(!/Cloud|Sync:|Account|AI assistant/.test(cmds!), cmds!);
+      if (process.env.SHOT) { await p.keyboard.press("Escape"); await p.screenshot({ path: process.env.SHOT }); }
+    } finally { await ctx.close(); await L2.close(); }
+  });
 });

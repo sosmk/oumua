@@ -1,6 +1,6 @@
 // OUMUA Studio. Talks to the platform API for projects, files, runs and the AI assistant, and to the
 // language-service worker (real compiler) for editor intelligence. No compilation or execution happens here.
-import { api, dialog, esc, toast } from "/ds/oumua-ui.js";
+import { api, dialog, esc, toast, keyLabel } from "/ds/oumua-ui.js";
 import { BuiltinEditor, lineDiff, loadMonaco, registerMonacoLanguage, renderMd } from "/studio/editor.js";
 import { CodeMirrorAdapter, loadCodeMirror } from "/studio/codemirror-adapter.js";
 
@@ -53,7 +53,7 @@ async function boot() {
   if (S.user.local) {
     // Studio Desktop: projects are folders on this computer (see web/studio/desktop.js).
     const { initDesktop } = await import("/studio/desktop.js");
-    await initDesktop({ S, openProject, showDashboard, saveAll, setBottomTab, openSide, addCommands: (cs) => COMMANDS.push(...cs), onSide: (f) => sideListeners.push(f), reopen: async () => { if (S.project) await openProject(S.project.id); } }).catch((e) => toast(`Desktop features unavailable: ${e.message}`, "error"));
+    await initDesktop({ S, openProject, showDashboard, saveAll, setBottomTab, openSide, addCommands: (cs) => COMMANDS.push(...cs), removeCommands: (ids) => { for (const id of ids) { const i = COMMANDS.findIndex((c) => c.id === id); if (i >= 0) COMMANDS.splice(i, 1); } }, onSide: (f) => sideListeners.push(f), reopen: async () => { if (S.project) await openProject(S.project.id); } }).catch((e) => toast(`Desktop features unavailable: ${e.message}`, "error"));
   }
   const id = new URLSearchParams(location.search).get("project");
   if (id) return openProject(id);
@@ -637,6 +637,7 @@ async function replaceAll() {
 
 // ------------------------------------------------------------------ layout
 function applyLayout() {
+  if (document.documentElement.dataset.accounts === "off") { prefs.aiOpen = false; if (prefs.side === "cloud") prefs.side = "explorer"; }
   const w = $("#workspace");
   w.style.setProperty("--side-w", `${prefs.sideW}px`);
   w.style.setProperty("--ai-w", `${prefs.aiW}px`);
@@ -710,7 +711,7 @@ async function settingsDialog() {
   box.innerHTML = `<label class="o-field"><span class="o-label">Editor font size</span><input class="o-input" type="number" min="10" max="24" name="fontSize" value="${prefs.fontSize}"></label>
     <label class="o-check"><input type="checkbox" name="autosave" ${prefs.autosave ? "checked" : ""}> Save automatically</label>
     <label class="o-field"><span class="o-label">Editor engine</span><select class="o-select" name="editor"><option value="auto" ${prefs.editor === "auto" ? "selected" : ""}>Monaco when reachable, otherwise CodeMirror</option><option value="codemirror" ${prefs.editor === "codemirror" ? "selected" : ""}>CodeMirror (bundled, works offline)</option><option value="builtin" ${prefs.editor === "builtin" ? "selected" : ""}>Built-in lightweight editor</option></select></label>
-    <p class="o-muted">Keyboard: Ctrl+S save · Ctrl+Enter run · F5 debug/continue · F10/F11 step · F12 go to definition · Shift+F12 references · F2 rename · Shift+Alt+F format · Ctrl+Space completions · Ctrl+Shift+P commands</p>`;
+    <p class="o-muted">Keyboard: ${keyLabel("Ctrl+S save · Ctrl+Enter run · F5 debug/continue · F10/F11 step · F12 go to definition · Shift+F12 references · F2 rename · Shift+Alt+F format · Ctrl+Space completions · Ctrl+Shift+P commands")}</p>`;
   const r = await dialog("Settings", box, { actions: [{ label: "Cancel", value: null }, { label: "Save", value: "ok", primary: true }] });
   if (r !== "ok") return;
   const editorBefore = prefs.editor;
@@ -787,7 +788,7 @@ function palette() {
     const q = input.value.toLowerCase();
     items = COMMANDS.filter((c) => c.title.toLowerCase().includes(q));
     idx = Math.min(idx, Math.max(0, items.length - 1));
-    list.innerHTML = items.map((c, i) => `<button class="o-menu-item" aria-selected="${i === idx}" data-i="${i}"><span class="o-grow">${esc(c.title)}</span>${c.key ? `<span class="o-kbd">${esc(c.key)}</span>` : ""}</button>`).join("");
+    list.innerHTML = items.map((c, i) => `<button class="o-menu-item" aria-selected="${i === idx}" data-i="${i}"><span class="o-grow">${esc(c.title)}</span>${c.key ? `<span class="o-kbd">${esc(keyLabel(c.key))}</span>` : ""}</button>`).join("");
     list.querySelectorAll("[data-i]").forEach((b) => b.onclick = () => { close(); items[Number(b.dataset.i)].run(); });
   };
   input.oninput = () => { idx = 0; draw(); };
@@ -831,6 +832,7 @@ document.addEventListener("keydown", (e) => {
   else if (e.shiftKey && e.altKey && (k === "F" || k === "f")) { e.preventDefault(); formatDocument(); }
 });
 window.addEventListener("beforeunload", (e) => { if ([...S.files.values()].some((f) => f.content !== f.saved)) { e.preventDefault(); e.returnValue = ""; } });
+for (const el of $$("[data-tooltip]")) el.dataset.tooltip = keyLabel(el.dataset.tooltip);
 initResizers();
 boot();
 window.__studio = { S, runCmd, startRun };

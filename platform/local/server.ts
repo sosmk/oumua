@@ -151,7 +151,9 @@ export async function startLocalServer(o: LocalServerOptions) {
   // ---------- identity & desktop info ----------
   const localUser = () => { const c = connection(); return { id: "local", username: os.userInfo().username, local: true, platformRole: "developer", emailVerifiedAt: "local", notify: {}, connection: c ? { url: c.url, username: c.username } : null }; };
   r.get("/api/auth/me", () => ({ user: localUser() }));
-  r.get("/api/desktop/info", () => ({ version: VERSION, platform: process.platform, arch: process.arch, workspace, sandbox, isolation: describeSandbox(sandbox), offlineCapable: true, settings: settings(), connection: localUser().connection }));
+  r.get("/api/desktop/info", () => ({ version: VERSION, platform: process.platform, arch: process.arch, workspace, sandbox, isolation: describeSandbox(sandbox), offlineCapable: true, settings: settings(), connection: localUser().connection,
+    // Accounts, Cloud and the AI assistant need a server. They stay hidden until one is open (set OUMUA_ACCOUNTS=1 for your own).
+    accounts: process.env.OUMUA_ACCOUNTS === "1" || !!connection() }));
   r.get("/api/desktop/settings", () => ({ settings: settings() }));
   r.put("/api/desktop/settings", (ctx) => {
     const b = (ctx.body ?? {}) as Partial<Settings>;

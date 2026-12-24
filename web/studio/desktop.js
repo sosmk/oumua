@@ -1,7 +1,7 @@
 // OUMUA Studio Desktop features, loaded by studio.js when Studio talks to the local workspace server
 // (platform/local/server.ts): opening folders, first-run onboarding, an integrated terminal, Git,
 // Cloud (connect, deploy, logs, env, secrets, workflows, rollback), project sync and update checks.
-import { api, dialog, esc, toast } from "/ds/oumua-ui.js";
+import { api, dialog, esc, keyLabel, toast } from "/ds/oumua-ui.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -14,7 +14,10 @@ export async function initDesktop(hooks) {
   H = hooks;
   info = await api("/api/desktop/info");
   document.documentElement.dataset.desktop = "1";
+  document.documentElement.dataset.accounts = info.accounts ? "on" : "off";
   injectChrome();
+  const needsAccount = new Set(["cloudPanel", "deploy", "syncPush", "syncPull", "connect"]);
+  if (!info.accounts) hooks.removeCommands(["toggleAi", "account"]);
   hooks.addCommands([
     { id: "openFolder", title: "Open folder…", run: openFolder },
     { id: "newTerminal", title: "Terminal: new terminal", key: "Ctrl+`", run: () => newTerminal() },
@@ -26,7 +29,7 @@ export async function initDesktop(hooks) {
     { id: "connect", title: "Account: connect to OUMUA", run: connectDialog },
     { id: "checkUpdates", title: "Check for updates", run: () => checkUpdates(true) },
     { id: "onboarding", title: "Show welcome tour", run: onboarding },
-  ]);
+  ].filter((c) => info.accounts || !needsAccount.has(c.id)));
   document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "`") { e.preventDefault(); newTerminal(); } });
   if (!info.settings.onboarded) setTimeout(onboarding, 200);
   else setTimeout(() => checkUpdates(false), 1500);
@@ -63,6 +66,7 @@ function injectChrome() {
 
 function renderConn() {
   const el = $("#deskConn"); if (!el) return;
+  if (!info.accounts) { el.innerHTML = `<span class="o-muted">Accounts and Cloud are coming later</span>`; return; }
   const c = info.connection;
   el.innerHTML = c ? `<span class="o-badge o-badge--success">connected</span> <span class="o-muted">${esc(c.username)} @ ${esc(new URL(c.url).host)}</span>`
     : `<button class="o-btn o-btn--sm" data-cmd="connect" data-testid="connect">Connect account</button>`;
@@ -87,14 +91,14 @@ async function onboarding() {
   const steps = [
     { title: "Welcome to OUMUA Studio", html: `<img src="/ds/brand/illustration-hero.svg" alt="" style="width:100%;max-height:200px;object-fit:contain"><p>OUMUA Studio is an editor, compiler, debugger and profiler for the OUMUA language. Everything you need to write and run programs works on this computer, even offline.</p><p class="o-help">Your projects live in <code>${esc(info.workspace)}</code>.</p>` },
     { title: "Create your first project", html: `<p>Pick a starting point. You can open any existing OUMUA folder later with <b>Open folder</b>.</p><div class="o-stack" id="obTpl"><label class="o-check"><input type="radio" name="tpl" value="hello" checked> Hello — a small program with a test</label><label class="o-check"><input type="radio" name="tpl" value="ai"> AI — a typed AI task and an agent (runs offline with the mock provider)</label><label class="o-check"><input type="radio" name="tpl" value="library"> Library — a reusable package</label><label class="o-check"><input type="radio" name="tpl" value=""> Skip for now</label></div>` },
-    { title: "Connect your account (optional)", html: `<p>Connecting unlocks OUMUA Cloud deployments, Marketplace packages, the AI assistant and project sync. You can do this any time from the Account button.</p><p class="o-help">You'll need an API key from Account → API keys on the OUMUA website.</p>` },
-    { title: "You're ready", html: `<img src="/ds/brand/illustration-success.svg" alt="" style="width:100%;max-height:160px;object-fit:contain"><p>Press <span class="o-kbd">Ctrl</span>+<span class="o-kbd">Enter</span> to run, <span class="o-kbd">F5</span> to debug and <span class="o-kbd">Ctrl</span>+<span class="o-kbd">Shift</span>+<span class="o-kbd">P</span> for every command. The Learning Center and documentation are linked from the Help menu.</p>` },
-  ];
+    { id: "connect", title: "Connect your account (optional)", html: `<p>Connecting unlocks OUMUA Cloud deployments, Marketplace packages, the AI assistant and project sync. You can do this any time from the Account button.</p><p class="o-help">You'll need an API key from Account → API keys on the OUMUA website.</p>` },
+    { title: "You're ready", html: `<img src="/ds/brand/illustration-success.svg" alt="" style="width:100%;max-height:160px;object-fit:contain"><p>Press <span class="o-kbd">${keyLabel("Ctrl+Enter")}</span> to run, <span class="o-kbd">F5</span> to debug and <span class="o-kbd">${keyLabel("Ctrl+Shift+P")}</span> for every command. The Learning Center and documentation are linked from the Help menu.</p>` },
+  ].filter((s) => info.accounts || s.id !== "connect");
   let tpl = "hello";
   for (let i = 0; i < steps.length; i++) {
     const box = document.createElement("div"); box.className = "o-stack desk-onboard"; box.dataset.testid = `onboard-${i}`;
     box.innerHTML = `<div class="o-help">Step ${i + 1} of ${steps.length}</div>${steps[i].html}`;
-    const actions = i === 2 ? [{ label: "Skip", value: "next" }, { label: "Connect now", value: "connect", primary: true }] : [{ label: i ? "Back" : "Skip tour", value: i ? "back" : "skip" }, { label: i === steps.length - 1 ? "Start" : "Next", value: "next", primary: true }];
+    const actions = steps[i].id === "connect" ? [{ label: "Skip", value: "next" }, { label: "Connect now", value: "connect", primary: true }] : [{ label: i ? "Back" : "Skip tour", value: i ? "back" : "skip" }, { label: i === steps.length - 1 ? "Start" : "Next", value: "next", primary: true }];
     const r = await dialog(steps[i].title, box, { actions });
     if (i === 1) tpl = box.querySelector("input[name=tpl]:checked")?.value ?? "";
     if (r === "skip" || r === null) break;

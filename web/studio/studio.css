@@ -109,3 +109,7 @@
 .desk-diff .add { color: var(--o-success); } .desk-diff .del { color: var(--o-danger); }
 .desk-diff, .desk-log { max-height: 50vh; overflow: auto; min-width: min(640px, 80vw); white-space: pre; font-size: 12px; }
 .desk-onboard { max-width: 520px; }
+/* One label at a time: a hovered button's label wins over the focused one's. */
+.st-activity:hover [data-tooltip]:focus-visible:not(:hover)::after { display: none; }
+/* No account server yet (desktop): hide what can't work. */
+[data-accounts="off"] :is([data-side="cloud"], [data-cmd="toggleAi"], #accountBtn, #ai) { display: none !important; }

@@ -81,3 +81,9 @@ export function highlight(src) {
   }
   return out + esc(src.slice(last));
 }
+
+const MAC = /Mac/.test(navigator.platform ?? "");
+/** Shortcut text for this computer: "Ctrl+Shift+P" becomes "⇧⌘P" on a Mac. Ctrl+` and Ctrl+Space really are Ctrl there. */
+export function keyLabel(s) {
+  return MAC ? s.replace(/Ctrl\+Shift\+/g, "⇧⌘").replace(/Ctrl\+(?!`|Space)/g, "⌘").replace(/Shift\+Alt\+/g, "⇧⌥").replace(/Shift\+/g, "⇧") : s;
+}
