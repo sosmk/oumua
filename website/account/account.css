@@ -8,3 +8,4 @@
 .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; } .top h1 { margin: 0; } .rows { border: 1px solid var(--o-border); border-radius: 12px; background: var(--s-panel); } .rows li { padding: 14px 20px; } .rows li:first-child { border-top: 0; } .rows a:hover b { color: var(--o-lavender); }
 .acct .quiet { background: transparent; border-color: transparent; color: var(--o-muted); font-weight: 500; margin-right: -10px; } .acct .quiet:hover { color: var(--o-text); background: var(--o-surface); } .acct .quiet.o-btn--danger { color: var(--o-danger); }
 .acct > .rock { display: block; width: 260px; margin: 0 0 12px -14px; }
+.app .run-out { max-height: min(72vh, 720px); }

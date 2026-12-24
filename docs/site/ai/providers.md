@@ -9,7 +9,7 @@
 | Ollama (local models) | `ollama:<model>` | none; `OLLAMA_HOST` if not `127.0.0.1:11434` |
 | Mock (offline) | `mock:<name>` | none |
 
-Keys are read from the environment at call time. They never appear in source, bytecode, logs, audit records or error messages, and OUMUA never asks you to paste them anywhere else. Use the model ids listed by your provider.
+The command line reads keys from the environment at call time, and Studio Desktop asks for one in **Connect AI**. Keys never appear in source, bytecode, logs, audit records or error messages. Don't paste one anywhere else. Use the model ids listed by your provider.
 
 The **mock** provider needs no network. It returns the smallest valid value for the declared type, or scripted responses from fixtures, so programs and tests run anywhere.
 
