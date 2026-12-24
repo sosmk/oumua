@@ -183,7 +183,7 @@ async function connectDialog() {
   box.innerHTML = c.connected
     ? `<p>Connected as <b>${esc(c.username)}</b> to <code>${esc(c.url)}</code>.</p><p class="o-help">${c.encrypted ? "Your API key is stored encrypted with your system keychain." : "Your API key is stored in a file only your user can read (no system keychain was available)."} It is never shown to web pages.</p>`
     : `<p>Connect Studio to your OUMUA account for Cloud deployments, Marketplace packages, the AI assistant and project sync.</p>
-       <label class="o-field"><span class="o-label">Server</span><input class="o-input" name="url" value="${esc(c.url ?? "https://oumua.dev")}" data-testid="conn-url"></label>
+       <label class="o-field"><span class="o-label">Server</span><input class="o-input" name="url" value="${esc(c.url ?? "https://oumua-lang.vercel.app")}" data-testid="conn-url"></label>
        <label class="o-field"><span class="o-label">API key</span><input class="o-input" name="key" type="password" autocomplete="off" placeholder="oumua_…" data-testid="conn-key"></label>
        <p class="o-help">Create a key on the website under Account → API keys. Never share it with anyone else.</p>`;
   box.onsubmit = (e) => { e.preventDefault(); box.closest(".o-dialog").close("ok"); };

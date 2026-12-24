@@ -8,7 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { startServer, isAppUrl, isSafeExternal } = require("./lib/server.js");
 
-const SITE = process.env.OUMUA_SITE_URL || "https://oumua.dev";
+const SITE = process.env.OUMUA_SITE_URL || "https://oumua-lang.vercel.app";
 let server = null, win = null;
 
 // Bundled toolchain + Studio front end (see "extraResources" in package.json); the repo when developing.
@@ -70,7 +70,7 @@ function buildMenu() {
     { role: "help", submenu: [
       { label: "Documentation", click: () => shell.openExternal(`${SITE}/docs/`) },
       { label: "Learning Center", click: () => shell.openExternal(`${SITE}/learn/`) },
-      { label: "Community", click: () => shell.openExternal(`${SITE}/community/`) },
+      { label: "Community", click: () => shell.openExternal("https://github.com/sosmk/oumua/issues") },
       { label: "Welcome Tour", click: () => send("onboarding") },
       { label: "Check for Updates…", click: () => send("checkUpdates") },
     ] },

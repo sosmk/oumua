@@ -6,7 +6,7 @@ OUMUA is a statically typed, general-purpose programming language with its own c
 bytecode format and virtual machine — designed so that AI capabilities can become a native,
 explicit, permission-controlled part of the language while ordinary code stays deterministic.
 
-**Try it in your browser:** the site in [`website/`](website/) has a Playground that runs the real compiler on your own device. No account needed.
+**Try it in your browser:** the [Playground](https://oumua-lang.vercel.app/playground/) runs the real compiler on your own device. No account needed.
 
 > **Status: v1.0.0, early.** The language, compiler, command-line tools, local Studio and in-browser Playground are ready to try. The hosted parts (accounts, Marketplace, Cloud, billing) are in this repo but not open to the public. They still need an independent security review. See [known limitations](docs/KNOWN_LIMITATIONS.md) and [exact status](docs/STATUS.md).
 
@@ -133,5 +133,4 @@ scripts/        build helpers (std embedding, doc generation)
 
 ## License
 
-Intended license for the core language and tooling: Apache-2.0 (open-core model; see the
-roadmap for planned commercial products). Add the LICENSE file before publishing.
+Apache-2.0. See [LICENSE](LICENSE).

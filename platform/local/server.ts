@@ -262,7 +262,7 @@ export async function startLocalServer(o: LocalServerOptions) {
   });
 
   // ---------- packages (registry of the connected account, or OUMUA_REGISTRY) ----------
-  const registry = () => { const c = connection(); return { base: c?.url ?? process.env.OUMUA_REGISTRY ?? "https://oumua.dev", token: c?.apiKey }; };
+  const registry = () => { const c = connection(); return { base: c?.url ?? process.env.OUMUA_REGISTRY ?? "https://oumua-lang.vercel.app", token: c?.apiKey }; };
   r.get("/api/projects/:id/dependencies", (ctx) => {
     const root = rootOf(ctx.params.id);
     const deps = parseToml(fs.readFileSync(path.join(root, "oumua.toml"), "utf8")).dependencies ?? {};

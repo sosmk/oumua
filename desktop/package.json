@@ -3,9 +3,9 @@
   "productName": "OUMUA Studio",
   "version": "1.0.0",
   "description": "OUMUA Studio \u2014 editor, compiler, debugger, profiler and Cloud client for the OUMUA language",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "author": "OUMUA",
-  "homepage": "https://oumua.dev",
+  "homepage": "https://oumua-lang.vercel.app",
   "main": "main.js",
   "private": true,
   "scripts": {
@@ -97,7 +97,9 @@
           ]
         }
       ],
-      "publisherName": "OUMUA",
+      "signtoolOptions": {
+        "publisherName": "OUMUA"
+      },
       "verifyUpdateCodeSignature": true
     },
     "nsis": {
@@ -113,7 +115,7 @@
         "deb"
       ],
       "category": "Development",
-      "maintainer": "OUMUA <support@oumua.dev>",
+      "maintainer": "OUMUA <340666726+sosmk@users.noreply.github.com>",
       "synopsis": "Editor, compiler and debugger for the OUMUA language",
       "executableName": "oumua-studio"
     },

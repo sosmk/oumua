@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-14, windows-latest, ubuntu-22.04]
+        os: [macos-15, windows-latest, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -42,7 +42,7 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           CSC_IDENTITY_AUTO_DISCOVERY: ${{ secrets.MAC_CERT_P12_BASE64 != '' }}
         run: |
-          if [ -z "$APPLE_ID" ]; then echo "::warning::No Apple credentials: building an UNSIGNED, un-notarized .dmg (Gatekeeper will block it)"; npx electron-builder --mac --publish never -c.mac.notarize=false -c.mac.identity=null; else npx electron-builder --mac --publish never; fi
+          if [ -z "$APPLE_ID" ]; then echo "::warning::No Apple credentials: building an ad-hoc signed, un-notarized .dmg (Gatekeeper asks the user to allow it)"; unset CSC_LINK CSC_KEY_PASSWORD; npx electron-builder --mac --publish never -c.mac.notarize=false -c.mac.identity=- -c.mac.hardenedRuntime=false; else npx electron-builder --mac --publish never; fi
       - name: Package (Windows, signed if secrets exist)
         if: runner.os == 'Windows'
         working-directory: desktop
@@ -51,7 +51,7 @@ jobs:
           CSC_LINK: ${{ secrets.WIN_CERT_PFX_BASE64 }}
           CSC_KEY_PASSWORD: ${{ secrets.WIN_CERT_PASSWORD }}
         run: |
-          if [ -z "$CSC_LINK" ]; then echo "::warning::No Windows certificate: building an UNSIGNED installer (SmartScreen will warn)"; fi
+          if [ -z "$CSC_LINK" ]; then echo "::warning::No Windows certificate: building an UNSIGNED installer (SmartScreen will warn)"; unset CSC_LINK CSC_KEY_PASSWORD; fi
           npx electron-builder --win --publish never
       - name: Package (Linux)
         if: runner.os == 'Linux'

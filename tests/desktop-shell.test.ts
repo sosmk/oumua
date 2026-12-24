@@ -77,7 +77,7 @@ describe("Electron security baseline", () => {
     assert.equal(isAppUrl("http://127.0.0.1:5000/studio/", "http://127.0.0.1:5000"), true);
     assert.equal(isAppUrl("http://127.0.0.1:5001/", "http://127.0.0.1:5000"), false);
     assert.equal(isAppUrl("https://evil.example/", "http://127.0.0.1:5000"), false);
-    assert.equal(isSafeExternal("https://oumua.dev/docs/"), true);
+    assert.equal(isSafeExternal("https://oumua-lang.vercel.app/docs/"), true);
     for (const bad of ["file:///etc/passwd", "javascript:alert(1)", "smb://host/share", "http://plain.example"]) assert.equal(isSafeExternal(bad), false, bad);
   });
   it("main.js and preload.js use context isolation, the renderer sandbox and a minimal bridge", () => {
