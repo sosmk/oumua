@@ -1,0 +1,7 @@
+.acct { max-width: 720px; margin: 0 auto; padding: 56px 20px 80px; } .acct h1 { font-size: clamp(32px, 6vw, 46px); line-height: 1.1; letter-spacing: -.035em; margin: 0 0 14px; overflow-wrap: anywhere; } .acct h2 { font-size: 22px; letter-spacing: -.02em; margin: 0 0 12px; }
+.acct p, .acct li { font-size: 17px; line-height: 1.6; color: #BDB5CA; } .acct p { margin: 0 0 18px; } .acct .small { font-size: 15px; } .acct .bad { color: var(--o-danger); } .acct a:not(.o-btn) { color: var(--o-lavender); } .acct section { margin-top: 48px; }
+.acct .o-btn { height: 44px; padding: 0 18px; font-size: 15px; } .acct .big { height: 50px; font-size: 16px; } .acts { display: flex; flex-wrap: wrap; gap: 10px; }
+.rows { list-style: none; margin: 0; padding: 0; } .rows li { display: flex; align-items: center; gap: 14px; border-top: 1px solid var(--o-border); padding: 10px 0; } .rows li a { flex: 1; min-width: 0; display: flex; flex-direction: column; text-decoration: none; } .rows b { color: var(--o-text); overflow-wrap: anywhere; } .rows span { font-size: 14px; color: var(--o-muted); }
+.acct summary { cursor: pointer; padding: 10px 0; } .acct label { display: block; margin-bottom: 6px; } .acct .o-input { height: 44px; max-width: 320px; margin-bottom: 14px; display: block; font-size: 16px; }
+.acct .run-out { background: var(--o-surface); border-radius: 14px; padding: 18px; min-height: 220px; max-height: 60vh; overflow: auto; margin-bottom: 16px; }
+[hidden] { display: none !important; }

@@ -103,3 +103,7 @@ export const examples = [
   "fixtures": {}
  }
 ];
+
+/** Scripted AI answers for code that still declares the same AI tasks as one of the examples. */
+const aiNames = (c) => [...c.matchAll(/\bai\s+(?:task|agent)\s+(\w+)\s*\([^)]*\)\s*->\s*([^\n{]+)/g)].map((m) => m[0].replace(/\s+/g, " ")).join("|");
+export const fixturesFor = (code) => examples.find((x) => Object.keys(x.fixtures).length && aiNames(x.code) === aiNames(code))?.fixtures;
