@@ -45,9 +45,12 @@ print(await process.run("ls", [], 1000))`;
     assert.match(exit(evs).killed, /memory limit/);
   });
   it("truncates and kills programs that flood output", async () => {
-    const evs = await runner.runToEnd({ mode: "run", files: { "m.oum": 'while true { print("spam spam spam spam spam spam") }' }, entry: "m.oum" }, { ...PLAYGROUND_LIMITS, outputBytes: 10_000, instructionBudget: 0 });
-    assert.ok(out(evs).length <= 10_000);
-    assert.match(exit(evs).killed, /output limit/);
+    // Repeated because late output only sometimes arrives after the kill.
+    for (let i = 0; i < 15; i++) {
+      const evs = await runner.runToEnd({ mode: "run", files: { "m.oum": 'while true { print("spam spam spam spam spam spam") }' }, entry: "m.oum" }, { ...PLAYGROUND_LIMITS, outputBytes: 10_000, instructionBudget: 0 });
+      assert.ok(out(evs).length <= 10_000, `${out(evs).length} characters got through`);
+      assert.match(exit(evs).killed, /output limit/);
+    }
   });
   it("limits concurrency and queues the rest", async () => {
     const small = new RunnerService({ maxConcurrent: 1 });

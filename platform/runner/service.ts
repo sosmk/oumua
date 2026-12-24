@@ -61,7 +61,7 @@ export class RunnerService {
     const id = crypto.randomUUID();
     const listeners = new Set<(e: RunEvent) => void>();
     let child: ChildProcess | undefined;
-    let outBytes = 0, killedFor = "", buf = "", stderr = "";
+    let outBytes = 0, outputFull = false, killedFor = "", buf = "", stderr = "";
     let resolveDone!: (e: RunEvent) => void;
     const handle: RunHandle = {
       id, events: [], done: false,
@@ -94,6 +94,7 @@ export class RunnerService {
       child = spawn(sc.cmd, sc.args, { env: {}, cwd: "/", stdio: ["pipe", "pipe", "pipe"] });
       const timer = setTimeout(() => { killedFor = `time limit of ${limits.wallMs / 1000}s exceeded`; child!.kill("SIGKILL"); }, job.mode === "debug" ? DEBUG_IDLE_MS : limits.wallMs);
       child.stdout!.on("data", (d: Buffer) => {
+        if (outputFull) return; // the kill isn't instant: drop whatever was already in the pipe
         buf += d.toString("utf8");
         let i;
         while ((i = buf.indexOf("\n")) >= 0) {
@@ -104,6 +105,7 @@ export class RunnerService {
             const s = String(ev.s);
             if (outBytes + s.length > limits.outputBytes) {
               push({ ...ev, s: s.slice(0, Math.max(0, limits.outputBytes - outBytes)) });
+              outputFull = true;
               killedFor = `output limit of ${Math.round(limits.outputBytes / 1024)} KB exceeded`;
               child!.kill("SIGKILL");
               return;
