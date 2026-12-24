@@ -27,16 +27,16 @@ function overview() {
   document.title = "Lessons | OUMUA";
   const next = lessons.slice().sort((a, b) => levels.findIndex((l) => l.id === a.level) - levels.findIndex((l) => l.id === b.level) || a.order - b.order).find((l) => !done.has(l.id));
   main.innerHTML = `
-  <section class="lc-hero"><h1>Learn Oumua, one lesson at a time</h1>
+  <section class="lc-hero"><div><h1>Learn Oumua, one lesson at a time</h1>
     <p>${lessons.length} lessons with examples you can run, common mistakes, and exercises with solutions.</p>
-    ${next ? `<a class="o-btn o-btn--primary big" href="#/${next.id}" data-testid="continue">${done.size ? "Continue" : "Start"}: ${esc(next.title)}</a>` : `<p>You finished every lesson.</p>`}</section>
+    ${next ? `<a class="o-btn o-btn--primary big" href="#/${next.id}" data-testid="continue">${done.size ? "Continue" : "Start"}: ${esc(next.title)}</a>` : `<p>You finished every lesson.</p>`}</div><img src="/ds/brand/illustration-hero.svg" alt=""></section>
   <div class="lc-tools"><input class="o-input" id="lcq" type="search" placeholder="Search lessons" value="${esc(filter.q)}" aria-label="Search lessons" data-testid="lesson-search">
     ${["all", ...levels.map((l) => l.id)].map((lv) => `<button class="lc-chip" data-level="${lv}" aria-pressed="${filter.level === lv}">${lv === "all" ? "All levels" : esc(levels.find((l) => l.id === lv).title)}</button>`).join("")}</div>
   <div id="lclist"></div>`;
   const draw = () => {
     const words = filter.q.toLowerCase().split(/\s+/).filter(Boolean);
     const match = (l) => (filter.level === "all" || l.level === filter.level) && words.every((w) => l.title.toLowerCase().includes(w) || l.text.includes(w) || l.tags.some((t) => t.includes(w)));
-    main.querySelector("#lclist").innerHTML = levels.map((lv) => { const ls = inLevel(lv.id).filter(match); return ls.length ? `<section class="lc-level"><h2>${esc(lv.title)}</h2><p>${inLevel(lv.id).filter((l) => done.has(l.id)).length} of ${inLevel(lv.id).length} done</p><div class="lc-list">${ls.map((l) => `<a class="lc-item${done.has(l.id) ? " done" : ""}" href="#/${l.id}" data-testid="lesson-item"><span class="lc-num">${done.has(l.id) ? "✓" : l.order}</span><span><b>${esc(l.title)}</b><small>${esc(l.summary.slice(0, 140))}${l.summary.length > 140 ? "…" : ""}</small></span><span class="o-muted" style="font-size:13px">${l.minutes} min</span></a>`).join("")}</div></section>` : ""; }).join("") || `<div class="o-empty"><h3>No lessons match “${esc(filter.q)}”</h3><p>Try another word, or search the <a href="/docs/">documentation</a>.</p></div>`;
+    main.querySelector("#lclist").innerHTML = levels.map((lv) => { const ls = inLevel(lv.id).filter(match); return ls.length ? `<section class="lc-level"><div class="lc-head"><h2>${esc(lv.title)}</h2><p>${esc(lv.description)}</p><span>${inLevel(lv.id).filter((l) => done.has(l.id)).length} of ${inLevel(lv.id).length} done</span><progress max="${inLevel(lv.id).length}" value="${inLevel(lv.id).filter((l) => done.has(l.id)).length}" aria-label="${esc(lv.title)} progress"></progress></div><div class="lc-list">${ls.map((l) => `<a class="lc-item${done.has(l.id) ? " done" : ""}" href="#/${l.id}" data-testid="lesson-item"><span class="lc-num">${done.has(l.id) ? "✓" : l.order}</span><span><b>${esc(l.title)}</b><small>${esc(l.summary.slice(0, 140))}${l.summary.length > 140 ? "…" : ""}</small></span><span class="o-muted" style="font-size:13px">${l.minutes} min</span></a>`).join("")}</div></section>` : ""; }).join("") || `<div class="o-empty"><h3>No lessons match “${esc(filter.q)}”</h3><p>Try another word, or search the <a href="/docs/">documentation</a>.</p></div>`;
   };
   main.querySelector("#lcq").oninput = (e) => { filter.q = e.target.value; draw(); };
   for (const c of main.querySelectorAll("[data-level]")) c.onclick = () => { filter.level = c.dataset.level; main.querySelectorAll("[data-level]").forEach((x) => x.setAttribute("aria-pressed", String(x === c))); draw(); };

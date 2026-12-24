@@ -8,7 +8,7 @@ const busy = (fn) => async (ev) => { const b = ev.currentTarget; b.disabled = tr
 const when = (t) => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 
 function signedOut(problem) {
-  main.replaceChildren(h("h1", { textContent: "Sign in to Oumua" }), ...(problem ? [h("p", { className: "bad", role: "alert", textContent: problem })] : []),
+  main.replaceChildren(h("img", { className: "rock", src: "/ds/brand/mascot.svg", alt: "" }), h("h1", { textContent: "Sign in to Oumua" }), ...(problem ? [h("p", { className: "bad", role: "alert", textContent: problem })] : []),
     h("p", { textContent: "Save your projects, open them on any computer, and publish apps with their own page." }),
     h("p", {}, button("Sign in with GitHub", busy(() => signIn()), "o-btn--primary big")),
     h("p", { className: "small" }, "You need to be 13 or older. ", h("a", { href: "/privacy/", textContent: "What we store" }), "."),
