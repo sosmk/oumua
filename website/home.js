@@ -11,3 +11,7 @@ document.querySelectorAll(".picks button").forEach((b) => (b.onclick = () => pic
 $("go").onclick = async () => { if (run) return run.stop(); const mine = (run = runInto($("out"), cur.code, { fixtures: cur.fixtures })); $("go").textContent = "Stop"; await mine.done; if (run === mine) run = null; $("go").textContent = "Run"; };
 pick("refund");
 fetch("/learn/content/index.json").then((r) => r.json()).then((d) => ($("count").textContent = d.lessons.length)).catch(() => ($("count").textContent = "The"));
+const ua = navigator.userAgent, phone = /Android|iPhone|iPad|Mobile/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1);
+const os = phone ? "" : /Windows/.test(ua) ? "win" : /Mac/.test(ua) ? "mac" : /Linux|X11/.test(ua) ? "linux" : "";
+$("phone").hidden = !phone;
+document.querySelectorAll(".dl").forEach((a) => a.classList.toggle("o-btn--primary", a.dataset.os === os));
