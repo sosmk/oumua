@@ -1,0 +1,10 @@
+@font-face { font-family: Inter; src: url(/ds/fonts/inter-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url(/ds/fonts/jetbrains-mono-latin-wght-normal.woff2) format("woff2"); font-weight: 100 800; font-display: swap; }
+.s-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 60px; padding: 0 20px; background: var(--o-bg); border-bottom: 1px solid var(--o-border); }
+.s-brand { display: flex; align-items: center; gap: 10px; min-height: 44px; } .s-word { height: 14px; width: auto; }
+.s-links { display: flex; gap: 2px; } .s-links a { color: var(--o-muted); font-weight: 500; font-size: 15px; padding: 11px 12px; border-radius: 8px; } .s-links a:hover, .s-links a[aria-current] { color: var(--o-text); text-decoration: none; }
+@media (max-width: 480px) { .s-word { display: none; } .s-nav { padding: 0 10px; } .s-links a { padding: 11px 9px; font-size: 14px; } }
+.run-out { margin: 0; font: 14px/1.6 var(--o-mono); white-space: pre-wrap; word-break: break-word; }
+.run-out .sys { color: var(--o-muted); } .run-out .err { color: var(--o-danger); } .run-out .ok { color: var(--o-success); }
+.ask { margin: 10px 0; padding: 14px; border-radius: 10px; background: var(--o-surface-2); font-family: var(--o-font); white-space: normal; } .ask b { color: var(--o-warning); } .ask code { display: block; margin: 8px 0 12px; color: var(--o-text); word-break: break-all; }
+.ask button { min-height: 44px; min-width: 88px; margin-right: 8px; }

@@ -1,0 +1,129 @@
+{
+  "name": "oumua-studio",
+  "productName": "OUMUA Studio",
+  "version": "1.0.0",
+  "description": "OUMUA Studio \u2014 editor, compiler, debugger, profiler and Cloud client for the OUMUA language",
+  "license": "MIT",
+  "author": "OUMUA",
+  "homepage": "https://oumua.dev",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "prebuild": "npm --prefix .. run build",
+    "dist": "electron-builder --publish never",
+    "dist:mac": "electron-builder --mac --publish never",
+    "dist:win": "electron-builder --win --publish never",
+    "dist:linux": "electron-builder --linux --publish never"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "dev.oumua.studio",
+    "productName": "OUMUA Studio",
+    "copyright": "Copyright \u00a9 2026 OUMUA",
+    "artifactName": "OUMUA-Studio-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**",
+      "build/icon.png"
+    ],
+    "extraResources": [
+      {
+        "from": "../dist/src",
+        "to": "oumua/dist/src",
+        "filter": [
+          "**/*.js"
+        ]
+      },
+      {
+        "from": "../dist/platform",
+        "to": "oumua/dist/platform",
+        "filter": [
+          "**/*.js"
+        ]
+      },
+      {
+        "from": "../web",
+        "to": "oumua/web",
+        "filter": [
+          "design-system/**",
+          "studio/**",
+          "vendor/**",
+          "hub/docs/**"
+        ]
+      },
+      {
+        "from": "../package.json",
+        "to": "oumua/package.json"
+      }
+    ],
+    "asar": true,
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.developer-tools",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "notarize": true
+    },
+    "dmg": {
+      "background": null,
+      "title": "OUMUA Studio ${version}"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "publisherName": "OUMUA",
+      "verifyUpdateCodeSignature": true
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "OUMUA Studio"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Development",
+      "maintainer": "OUMUA <support@oumua.dev>",
+      "synopsis": "Editor, compiler and debugger for the OUMUA language",
+      "executableName": "oumua-studio"
+    },
+    "deb": {
+      "depends": [
+        "git"
+      ],
+      "recommends": [
+        "libsecret-1-0"
+      ]
+    }
+  }
+}

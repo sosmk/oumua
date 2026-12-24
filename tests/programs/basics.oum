@@ -1,0 +1,16 @@
+let a = 7
+var b = 3
+b += 2
+print(a + b)
+print(a / 2)
+print(-7 / 2)
+print(-7 % 3)
+print(7.0 / 2.0)
+print(1.0e3)
+print(0xFF + 0b101 + 1_000)
+print(true && !false)
+print("x" < "y")
+print("tab\there \u{1F680} \$literal")
+print(a.toFloat() * 1.5)
+print((10.9).toInteger())
+print(9223372036854775807)

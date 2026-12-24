@@ -1,0 +1,14 @@
+--- Concurrent tasks with async/await. Tasks start when called and run cooperatively.
+async function download(name: String, ms: Integer) -> String {
+    await sleep(ms)
+    return "${name} (${ms}ms)"
+}
+
+let started = time.monotonic()
+let jobs = [download("alpha", 60), download("beta", 20), download("gamma", 40)]
+let results = await awaitAll(jobs)
+for r in results {
+    print("finished ${r}")
+}
+let elapsed = time.monotonic() - started
+print("ran concurrently: ${elapsed < 110.0}")

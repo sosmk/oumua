@@ -1,0 +1,9 @@
+let name: String = "OUMUA"
+let version: Float = 0.1
+
+function greet(name: String) -> String {
+    return "Hello, " + name
+}
+
+print(greet("World"))
+print("${name} v${version}")

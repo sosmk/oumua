@@ -1,0 +1,43 @@
+--- Native AI in OUMUA: a typed task and a tool-using agent.
+--- Run offline with the mock provider:   oumua run examples/ai_support_desk.oum --ai-model=mock:demo --ai-report
+--- Run against a real model:             export ANTHROPIC_API_KEY=...; oumua run ... --ai-model=anthropic:<model-id>
+class Ticket {
+    let title: String
+    let priority: Integer
+    let team: String
+    let tags: List<String>
+}
+
+let knowledgeBase: Map<String, String> = {
+    "login": "Reset the session cache, then sign in again.",
+    "billing": "Invoices are regenerated nightly.",
+}
+
+--- Searches the internal knowledge base for an article about a topic.
+tool function searchArticles(topic: String) -> String? {
+    return knowledgeBase.get(topic.lower())
+}
+
+ai task classify(message: String) -> Ticket {
+    instructions: "Turn this customer message into a support ticket. Priority 1 is the most urgent."
+    temperature: 0.1
+    retries: 2
+}
+
+ai agent answer(message: String) -> String {
+    instructions: "Answer the customer using only the knowledge base. Say so if nothing relevant exists."
+    tools: [searchArticles]
+    maxSteps: 5
+}
+
+let message = "I can't log in since this morning!"
+match await classify(message) {
+    Ok(t) => print("ticket: ${t.title} (p${t.priority}, ${t.team}) ${t.tags}"),
+    Err(e) => print("could not classify (${e.kind}): ${e.message}"),
+}
+match await answer(message) {
+    Ok(reply) => print("reply: ${reply}"),
+    Err(e) => print("could not answer (${e.kind}): ${e.message}"),
+}
+let usage = ai.usage()
+print("AI calls: ${usage.calls}, tokens: ${usage.inputTokens + usage.outputTokens}")

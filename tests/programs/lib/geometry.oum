@@ -1,0 +1,10 @@
+export function area(w: Float, h: Float) -> Float {
+    return w * h
+}
+export class Point {
+    let x: Integer
+    let y: Integer
+    function sum() -> Integer { return self.x + self.y }
+}
+export let origin = Point(0, 0)
+print("geometry loaded")

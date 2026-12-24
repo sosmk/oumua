@@ -1,0 +1,15 @@
+async function work(name: String, ms: Integer) -> String {
+    print("start ${name}")
+    await sleep(ms)
+    print("end ${name}")
+    return name.upper()
+}
+let a = work("a", 30)
+let b = work("b", 5)
+print("spawned")
+print(await b)
+print(await a)
+let all = await awaitAll([work("x", 1), work("y", 1)])
+print(all)
+async function compute() -> Integer { return 41 + 1 }
+print(await compute())

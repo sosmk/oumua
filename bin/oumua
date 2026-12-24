@@ -1,0 +1,4 @@
+#!/usr/bin/env sh
+# OUMUA CLI launcher
+DIR=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+exec node "$DIR/dist/src/cli.js" "$@"

@@ -1,0 +1,28 @@
+class Item {
+    let name: String
+    let qty: Integer
+    let price: Float
+    let note: String?
+}
+class Order {
+    let id: Integer
+    let items: List<Item>
+    let tags: Set<String>
+    let meta: Map<String, Integer>
+}
+let text = "{\"id\": 9007199254740993, \"items\": [{\"name\": \"pen\", \"qty\": 2, \"price\": 1.5}], \"tags\": [\"a\", \"b\"], \"meta\": {\"x\": 1}}"
+match json.decode<Order>(text) {
+    Ok(o) => {
+        print(o.id)
+        print(o.items[0])
+        print(o.tags)
+        print(json.stringify(o))
+    },
+    Err(e) => print("error: ${e}"),
+}
+print(json.decode<Order>("{\"id\": 1, \"items\": [{\"name\": 5}], \"tags\": [], \"meta\": {}}"))
+print(json.decode<List<Integer>>("[1, 2, oops]").isErr())
+let r: Result<Map<String, List<Float>>, String> = json.decode("{\"a\": [1, 2.5]}")
+print(r)
+print(json.decode<Integer?>("null"))
+print(json.stringifyPretty([Some(1), None]))

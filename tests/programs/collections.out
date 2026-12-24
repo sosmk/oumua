@@ -1,0 +1,29 @@
+[5, 3, 8, 1]
+4
+None
+Some(1)
+[10, 16]
+16
+[8, 5, 3]
+true
+2
+8-3
+true
+None
+{"a": 3, "b": 1, "c": 1}
+["a", "b", "c"]
+false
+#{1, 2, 3}
+[3]
+[[1], [20, 3]]
+true
+false
+["a", "b"]
+TRIM
+bc
+["a", "b"]
+xxx
+Some(2)
+Some(42)
+None
+Some(2.5)

@@ -1,0 +1,3 @@
+function f(x: Integer) -> Integer {
+    if x > 0 { return 1 }
+}

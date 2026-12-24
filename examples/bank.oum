@@ -1,0 +1,51 @@
+--- Classes, interfaces and Result-based error handling.
+interface Account {
+    function balance() -> Integer
+    function describe() -> String
+}
+
+class Checking implements Account {
+    let owner: String
+    var cents: Integer = 0
+
+    function deposit(amount: Integer) -> Result<Integer, String> {
+        if amount <= 0 { return Err("deposit must be positive") }
+        self.cents += amount
+        return Ok(self.cents)
+    }
+
+    function withdraw(amount: Integer) -> Result<Integer, String> {
+        if amount > self.cents {
+            return Err("insufficient funds: have ${self.cents}, need ${amount}")
+        }
+        self.cents -= amount
+        return Ok(self.cents)
+    }
+
+    function balance() -> Integer { return self.cents }
+    function describe() -> String { return "${self.owner}'s checking" }
+}
+
+function transfer(from: Checking, to: Checking, amount: Integer) -> Result<Void, String> {
+    from.withdraw(amount)?
+    to.deposit(amount)?
+    return Ok()
+}
+
+let ada = Checking("Ada")
+let bob = Checking("Bob")
+ada.deposit(10_000)
+
+match transfer(ada, bob, 2_500) {
+    Ok(_) => print("transfer ok"),
+    Err(e) => print("transfer failed: ${e}"),
+}
+match transfer(bob, ada, 99_999) {
+    Ok(_) => print("transfer ok"),
+    Err(e) => print("transfer failed: ${e}"),
+}
+
+let accounts: List<Account> = [ada, bob]
+for a in accounts {
+    print("${a.describe()}: ${a.balance()}")
+}

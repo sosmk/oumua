@@ -1,0 +1,4 @@
+interface I { function m() -> Integer }
+class C implements I {
+    let x: Integer
+}

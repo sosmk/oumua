@@ -1,0 +1,5 @@
+import { area, Point, origin as zero } from "./lib/geometry"
+print(area(3.0, 4.0))
+let p = Point(1, 2)
+print(p.sum())
+print(zero)

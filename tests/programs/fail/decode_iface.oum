@@ -1,0 +1,2 @@
+interface I { function m() -> Integer }
+print(json.decode<I>("{}"))

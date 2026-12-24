@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OUMUA: a programming language with AI built in</title><meta name="description" content="Oumua is a typed programming language with AI tasks and agents built in. Try it in your browser, no account needed.">
+<meta property="og:title" content="OUMUA"><meta property="og:description" content="A programming language with AI built in. Try it in your browser."><meta property="og:type" content="website">
+<link rel="icon" href="/ds/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/ds/brand/apple-touch-icon.png"><meta name="theme-color" content="#08070D">
+<link rel="stylesheet" href="/ds/oumua.css"><link rel="stylesheet" href="/ds/site.css"><link rel="stylesheet" href="/home.css"></head>
+<body><header id="shell"></header><main>
+<section class="hero"><div class="wrap hero-g"><div class="hero-t"><h1>Give your AI a&nbsp;return&nbsp;type.</h1><p>Oumua is a programming language with AI built in. Answers are checked against your types before your code sees them, and agents need a yes before using any tool you mark.</p>
+<div class="cta"><a class="o-btn o-btn--primary big" href="/playground/">Open the Playground</a><a class="big plain" href="/learn/">Start the first lesson</a></div></div>
+<img class="rock" src="/ds/brand/mascot.svg" alt="Oumua, a small space rock with glowing eyes and a purple flame tail" width="1200" height="800"></div></section>
+<section class="wrap demo" aria-labelledby="dh"><h2 id="dh">Press Run. You decide if it gets to refund.</h2><div class="picks" role="group" aria-label="Choose a program"><button type="button" data-x="refund" aria-pressed="true">Asks first</button><button type="button" data-x="typed" aria-pressed="false">Typed answers</button><button type="button" data-x="bank" aria-pressed="false">No AI at all</button></div>
+<div class="box"><pre class="code" id="code" tabindex="0"></pre><div class="side"><div class="bar"><button type="button" class="o-btn o-btn--primary big" id="go">Run</button><a id="edit" href="/playground/?example=refund">Edit this code</a></div><div class="run-out" id="out" aria-live="polite"><span class="sys">This runs the real compiler on your device. The AI's answers are scripted samples.</span></div></div></div></section>
+<section class="wrap film"><h2>Oumua in 30 seconds</h2><video controls playsinline preload="none" poster="/media/film-poster.jpg" width="1280" height="720" aria-label="Oumua launch film. Music and on-screen text, no speech."><source src="/media/oumua-film.mp4" type="video/mp4"></video></section>
+<section class="wrap why"><div><h2>Made for code that calls AI</h2><p>It's also a full language on its own, with classes, generics, pattern matching and async tasks.</p></div><dl>
+<div><dt>Real types come back</dt><dd>Say you want a <code>Ticket</code> and you get a <code>Ticket</code>, or an error you have to handle.</dd></div>
+<div><dt>Agents stay on a leash</dt><dd>List the tools an agent can use, and which ones need a person to say yes.</dd></div>
+<div><dt>Spending has a limit</dt><dd>Set <code>budgetUsd</code> in the code. Once it's used up, the next call doesn't go out.</dd></div>
+<div><dt>Tests work offline</dt><dd>Script the model's answers and test without API keys or a network.</dd></div></dl></section>
+<section class="wrap learn"><div><h2>Never used it? Good.</h2><p><span id="count"></span> short lessons go from your first program to your first AI agent. Every example opens in the Playground.</p><a class="o-btn o-btn--primary big" href="/learn/">See the lessons</a></div>
+<div class="next"><h3>Coming later</h3><p>Accounts, the Marketplace and Cloud are built and in testing. They'll open once they've had an outside security review.</p><div class="cta"><a class="o-btn big" id="gh" hidden>Get it on GitHub</a><a class="o-btn big" id="form" hidden>Join the tester list</a></div></div></section>
+</main><footer class="foot"><span>© OUMUA</span><a href="/docs/">Docs</a><a href="/learn/">Lessons</a><a href="/playground/">Playground</a><span>No accounts, cookies or tracking on this site.</span></footer><script type="module" src="/home.js"></script></body></html>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32"><title>OUMUA</title>
+  <rect width="32" height="32" rx="7" fill="#100D19"/>
+  <path d="M20 9 L30 3 L28 10 L31 14 L22 17 Z" fill="#A77BFF"/>
+  <g transform="rotate(-24 15 17)"><path d="M4 17 C4 12 8 10 12 9.5 L21 9 C25 9 27 12 27 15.5 C27 19 25 21 21 22 L12 23.5 C7 24 4 21.5 4 17 Z" fill="#4A3E5C" stroke="#D4C0FF" stroke-width="1.5"/>
+  <rect x="8.2" y="13" width="3" height="6" rx="1.5" fill="#FBF8FF"/><rect x="13.6" y="12.4" width="3" height="6" rx="1.5" fill="#FBF8FF"/></g>
+</svg>

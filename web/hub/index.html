@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OUMUA — a programming language with AI built in</title>
+<meta name="description" content="OUMUA is a statically typed programming language with typed AI tasks and agents in the language itself, plus Studio, packages, a Playground and one-command Cloud deploys.">
+<meta property="og:title" content="OUMUA — a programming language with AI built in"><meta property="og:description" content="OUMUA is a statically typed programming language with typed AI tasks and agents in the language itself, plus Studio, packages, a Playground and one-command Cloud deploys."><meta property="og:image" content="/ds/brand/og-image-1200x630.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/ds/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/ds/brand/apple-touch-icon.png"><meta name="theme-color" content="#08070D">
+<link rel="stylesheet" href="/ds/oumua.css">
+<style>
+.pg-hero { padding: 80px 0 48px; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 48px; align-items: center; }
+.pg-hero h1 { font-size: 54px; line-height: 1.04; margin: 0 0 18px; letter-spacing: -.02em; }
+.pg-hero h1 em { font-style: normal; background: linear-gradient(90deg, var(--o-lavender), var(--o-accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.pg-eyebrow { color: var(--o-accent); font-weight: 600; letter-spacing: .14em; text-transform: uppercase; font-size: 12px; margin-bottom: 14px; }
+.pg-lead { font-size: 18px; color: var(--o-muted); line-height: 1.6; max-width: 36em; }
+.pg-cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 26px; }
+.pg-art { width: 100%; height: auto; filter: drop-shadow(0 30px 60px rgba(121,80,216,.25)); }
+.pg-section { padding: 60px 0; border-top: 1px solid var(--o-border); }
+.pg-section h2 { font-size: 32px; margin: 0 0 10px; letter-spacing: -.01em; }
+.pg-section > p { color: var(--o-muted); max-width: 48em; line-height: 1.6; }
+.pg-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-top: 28px; }
+.pg-card h3 { margin: 0 0 6px; font-size: 16px; } .pg-card p { margin: 0; color: var(--o-muted); font-size: 14px; line-height: 1.6; } .pg-card a { display: inline-block; margin-top: 10px; font-size: 14px; }
+.pg-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; margin-top: 24px; }
+.pg-sample { margin: 0; } .pg-sample pre { margin: 0; font-size: 13px; line-height: 1.6; overflow: auto; box-shadow: var(--o-glow); }
+.pg-sample figcaption { font-size: 12px; color: var(--o-subtle); margin-bottom: 6px; font-family: var(--o-mono); }
+.pg-steps { counter-reset: s; display: grid; gap: 14px; margin-top: 26px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.pg-steps > div { padding: 18px; border: 1px solid var(--o-border); border-radius: var(--o-radius); background: var(--o-bg-2); }
+.pg-steps > div::before { counter-increment: s; content: counter(s); display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--o-primary); font-weight: 700; margin-bottom: 8px; }
+.pg-steps p { margin: 4px 0 0; color: var(--o-muted); font-size: 14px; }
+.pg-list { line-height: 1.9; color: var(--o-muted); } .pg-list b { color: var(--o-text); }
+.pg-note { font-size: 14px; color: var(--o-subtle); }
+.pg-term { font-family: var(--o-mono); font-size: 13px; background: var(--o-bg-2); border: 1px solid var(--o-border); border-radius: var(--o-radius); padding: 14px 16px; white-space: pre; overflow: auto; color: var(--o-lavender); }
+@media (max-width: 900px) { .pg-hero, .pg-split { grid-template-columns: 1fr; } .pg-hero { padding-top: 40px; } .pg-hero h1 { font-size: 40px; } }</style>
+</head>
+<body data-active="home">
+<header id="shell"></header>
+<main class="o-container">
+<section class="pg-hero"><div><div class="pg-eyebrow">The OUMUA language</div><h1>One language.<br><em>Infinite possibilities.</em></h1><p class="pg-lead">OUMUA is a statically typed programming language where AI is part of the language: typed <code>ai task</code>s and tool-using <code>ai agent</code>s with validated output, budgets, permissions and offline tests. It comes with a desktop and web Studio, packages, a Playground and Cloud hosting.</p><div class="pg-cta"><a class="o-btn o-btn--primary o-btn--lg" href="/get-started/">Get started</a><a class="o-btn o-btn--lg" href="/downloads/">Download Studio</a><a class="o-btn o-btn--ghost o-btn--lg" href="/playground/">Try it in the browser</a></div></div><img class="pg-art" src="/ds/brand/illustration-hero.svg" alt="Oumua, the OUMUA mascot, flying through space"></section>
+<section class="pg-section"><h2>Write it. Run it. Ship it.</h2>
+<p>A complete OUMUA program: a typed data class, a tool the model is allowed to call, an agent with a budget, and exhaustive handling of the result. It runs offline with the built-in mock provider, and with a real model once you configure one.</p>
+<div class="pg-split"><figure class="pg-sample"><figcaption>src/main.oum</figcaption><pre class="o-code" data-sample="1"></pre><script type="text/oumua" data-for="1">class Ticket {
+    let title: String
+    let priority: Integer
+}
+
+--- Looks up an order. The agent may only call listed tools.
+tool function findOrder(id: String) -> String {
+    return "order ${id}: shipped yesterday"
+}
+
+ai agent support(message: String) -> Ticket {
+    instructions: "Triage this customer message: ${message}"
+    tools: [findOrder]
+    maxSteps: 4
+    budgetUsd: 0.02
+}
+
+match await support("Order 1042 never arrived") {
+    Ok(t) => print("[P${t.priority}] ${t.title}"),
+    Err(e) => print("failed (${e.kind}): ${e.message}"),
+}</script></figure>
+<div class="o-stack"><div class="o-card pg-card"><h3>Typed results</h3><p>The agent's answer is validated against <code>Ticket</code> and retried if it doesn't fit. Failures come back as <code>Result</code> values you must handle.</p></div>
+<div class="o-card pg-card"><h3>Explicit permissions</h3><p>The model can only call the <code>tool function</code>s you list, and sensitive tools can require human approval.</p></div>
+<div class="o-card pg-card"><h3>Budgets and limits</h3><p>Spending limits, timeouts and step limits are part of the declaration and enforced by the runtime.</p></div></div></div></section>
+
+<section class="pg-section"><h2>Everything in one place</h2><p>The language ships with the tools to write, share and run it.</p>
+<div class="pg-cards">
+<div class="o-card pg-card"><h3>Language</h3><p>Classes, interfaces, generics, pattern matching, optionals and results, async tasks, modules and tests as a language feature.</p><a href="/product/language/">The language →</a></div>
+<div class="o-card pg-card"><h3>Studio</h3><p>A desktop app for macOS, Windows and Linux and a web IDE: completion, diagnostics, debugger, profiler, terminal, Git and an AI assistant with reviewable diffs.</p><a href="/product/studio/">OUMUA Studio →</a></div>
+<div class="o-card pg-card"><h3>AI</h3><p>Typed tasks, agents and tools, provider configuration, retries, timeouts, spending limits, usage records and an audit log.</p><a href="/product/ai/">AI in OUMUA →</a></div>
+<div class="o-card pg-card"><h3>Packages & Marketplace</h3><p>Semantic versions, lockfiles with integrity hashes, and installs that never run code. Discover libraries, agents and templates.</p><a href="/product/packages/">Package manager →</a></div>
+<div class="o-card pg-card"><h3>Playground</h3><p>Write and run OUMUA in your browser, then share a link or save it as a project.</p><a href="/product/playground/">Playground →</a></div>
+<div class="o-card pg-card"><h3>Cloud</h3><p>Deploy with one command or one click: health-checked releases, rollbacks, logs, metrics, secrets, storage, workflows and schedules.</p><a href="/product/cloud/">OUMUA Cloud →</a></div>
+</div></section>
+
+<section class="pg-section"><h2>From zero to deployed</h2>
+<div class="pg-steps">
+<div><b>Create an account</b><p>Free. It unlocks Studio projects, sharing and Cloud.</p></div>
+<div><b>Get Studio</b><p><a href="/downloads/">Download</a> the desktop app or open <a href="/studio/">Web Studio</a>.</p></div>
+<div><b>Build and run</b><p>Start from a template, run it, debug it, add packages.</p></div>
+<div><b>Learn as you go</b><p>28 lessons in the <a href="/learn/">Learning Center</a>, from first program to agents.</p></div>
+<div><b>Deploy</b><p>Connect Cloud and deploy. It goes live only after it passes a health check.</p></div>
+</div>
+<div class="pg-cta"><a class="o-btn o-btn--primary" href="/signin/?mode=register&next=/get-started/">Create a free account</a><a class="o-btn" href="/learn/">Start the first lesson</a></div></section>
+
+<section class="pg-section"><h2>Honest status</h2><p>OUMUA is young. The compiler, VM, standard library, AI runtime, Studio, packages and Cloud are implemented and covered by automated tests, but the ecosystem is small, there are no third-party editor plugins yet, and we haven't published performance benchmarks. <a href="/docs/#/faq">Read the FAQ</a> · <a href="/docs/#/reference/limitations">Known limitations</a></p></section>
+</main>
+<footer class="o-footer"><img src="/ds/brand/icon.svg" alt="" width="20" height="20"><span>© OUMUA</span><a href="/product/language/">Language</a><a href="/downloads/">Downloads</a><a href="/docs/">Documentation</a><a href="/learn/">Tutorials</a><a href="/community/">Community</a><a href="/docs/#/changelog">Changelog</a><a href="/docs/#/legal/terms">Terms</a><a href="/docs/#/legal/privacy">Privacy</a></footer>
+<script type="module" src="/site.js"></script>
+</body>
+</html>

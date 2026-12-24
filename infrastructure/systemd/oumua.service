@@ -1,0 +1,26 @@
+# systemd unit for the OUMUA platform on a Linux server. Install:
+#   sudo cp infrastructure/systemd/oumua.service /etc/systemd/system/ && sudo systemctl daemon-reload
+#   sudo systemctl enable --now oumua
+[Unit]
+Description=OUMUA platform
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=oumua
+Group=oumua
+WorkingDirectory=/opt/oumua
+EnvironmentFile=/opt/oumua/platform/.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node /opt/oumua/dist/platform/main.js
+Restart=on-failure
+RestartSec=5
+# hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/oumua/data /opt/oumua/backups
+
+[Install]
+WantedBy=multi-user.target

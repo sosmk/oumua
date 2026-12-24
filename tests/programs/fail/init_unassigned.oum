@@ -1,0 +1,4 @@
+class P {
+    let x: Integer
+    init() {}
+}

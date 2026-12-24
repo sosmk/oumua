@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OUMUA Design System</title>
+<link rel="icon" href="/ds/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/ds/brand/apple-touch-icon.png"><meta name="theme-color" content="#08070D"><link rel="stylesheet" href="/ds/oumua.css">
+<style>
+ .swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+ .sw{border-radius:10px;border:1px solid var(--o-border);overflow:hidden}.sw div{height:64px}.sw p{margin:0;padding:8px 10px;font:12px var(--o-mono)}
+ section{margin:40px 0} h2{font-size:20px;margin:0 0 16px}
+</style>
+</head>
+<body>
+<nav class="o-nav"><a class="o-brand" href="/"><img src="/ds/brand/icon.svg" alt=""><img class="o-brand-word" src="/ds/brand/wordmark.svg" alt="OUMUA"></a><span class="o-muted">Design System</span></nav>
+<main class="o-container">
+ <section><img src="/ds/wordmark.svg" alt="OUMUA" width="300"><p class="o-muted">One language. Infinite possibilities.</p></section>
+ <section><h2>Color</h2><div class="swatches" id="sw"></div></section>
+ <section><h2>Buttons</h2><div class="o-row" style="flex-wrap:wrap">
+   <button class="o-btn o-btn--primary">Primary</button><button class="o-btn">Secondary</button><button class="o-btn o-btn--ghost">Ghost</button>
+   <button class="o-btn o-btn--danger">Danger</button><button class="o-btn" disabled>Disabled</button><button class="o-btn"><span class="o-spinner"></span>Loading</button>
+ </div></section>
+ <section><h2>Forms</h2><div class="o-stack" style="max-width:360px">
+   <label class="o-field"><span class="o-label">Email</span><input class="o-input" placeholder="you@example.com"></label>
+   <label class="o-field"><span class="o-label">Password</span><input class="o-input" type="password" aria-invalid="true"><span class="o-error-text">At least 10 characters</span></label>
+   <label class="o-check"><input type="checkbox" checked> Remember me</label>
+ </div></section>
+ <section><h2>States</h2><div class="o-stack">
+   <div class="o-alert o-alert--success">Deployed successfully.</div><div class="o-alert o-alert--warning">Pricing is not configured.</div><div class="o-alert o-alert--error">Build failed: 2 errors.</div>
+   <div class="o-row"><span class="o-badge">beta</span><span class="o-badge o-badge--success">passing</span><span class="o-badge o-badge--warning">pending</span><span class="o-badge o-badge--danger">failed</span></div>
+   <div class="o-card o-empty"><h3>No projects yet</h3><p>Create one to get started.</p></div>
+ </div></section>
+ <section><h2>Code</h2><pre class="o-code" id="code"></pre></section>
+</main>
+<section class="o-container" style="padding:32px 0"><h2>Brand</h2><p class="o-muted">Oumua is the logo; the wordmark is separate. Source files and usage rules: <code>assets/brand/README.md</code>.</p>
+<div class="o-grid-cards">
+<div class="o-card"><img src="/ds/brand/mascot.svg" alt="Oumua mascot" style="width:100%"><p class="o-help">mascot.svg</p></div>
+<div class="o-card"><img src="/ds/brand/icon.svg" alt="App icon" style="width:96px"> <img src="/ds/brand/icon-light.svg" alt="App icon, light" style="width:96px"><p class="o-help">icon.svg · icon-light.svg</p></div>
+<div class="o-card"><img src="/ds/brand/wordmark.svg" alt="Wordmark" style="width:100%"><p class="o-help">wordmark.svg</p></div>
+<div class="o-card"><img src="/ds/brand/illustration-loading.svg" alt="Loading" style="width:100%"><p class="o-help">illustration-loading.svg</p></div>
+<div class="o-card"><img src="/ds/brand/illustration-empty.svg" alt="Empty" style="width:100%"><p class="o-help">illustration-empty.svg</p></div>
+<div class="o-card"><img src="/ds/brand/illustration-error.svg" alt="Error" style="width:100%"><p class="o-help">illustration-error.svg</p></div>
+</div></section>
+<script type="module" src="/ds/ds-page.js"></script>
+</body>
+</html>

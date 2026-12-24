@@ -1,0 +1,3 @@
+interface I { function m() -> Integer }
+function f<T: I>(x: T) -> Integer { return x.m() }
+print(f(5))

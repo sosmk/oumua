@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="OUMUA icon, monochrome light">
+  <title>OUMUA icon, monochrome light</title>
+  <defs>
+  <filter id="oumua-glow" x="-50%" y="-80%" width="200%" height="260%"><feGaussianBlur stdDeviation="14"/></filter>
+  <filter id="oumua-eyeglow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <linearGradient id="oumua-rock" x1="0" y1="-1" x2="0" y2="1"><stop offset="0" stop-color="#5B4E6E"/><stop offset="0.55" stop-color="#3A3148"/><stop offset="1" stop-color="#221C2D"/></linearGradient>
+</defs>
+  
+  
+  
+  <g transform="translate(200,317.1) rotate(-24) scale(0.92)">
+    <mask id="oumua-icon-mask"><rect x="-300" y="-300" width="600" height="600" fill="#fff"/><ellipse cx="-92" cy="-2" rx="17" ry="30" fill="#000"/><ellipse cx="-24" cy="-12" rx="17" ry="30" fill="#000"/></mask>
+    <path d="M100,-66 L190,-108 L168,-82 L280,-132 L232,-84 L310,-92 L236,-50 L296,-30 L204,-12 L244,8 L130,30 Z" fill="#F7F4FC" opacity="0.85"/>
+    <path d="M-150,6 C-154,-26 -132,-48 -100,-56 L20,-74 C80,-80 130,-70 150,-40 C166,-14 156,20 120,36 L20,62 C-40,74 -100,74 -130,56 C-146,46 -150,28 -150,6 Z" fill="#F7F4FC" mask="url(#oumua-icon-mask)"/>
+  </g>
+</svg>

@@ -1,0 +1,5 @@
+interface I { function m() -> Integer }
+class C {
+    let x: Integer
+}
+let i: I = C(1)

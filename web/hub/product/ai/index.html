@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI in OUMUA — typed tasks, agents and tools</title>
+<meta name="description" content="OUMUA makes AI calls language constructs: typed outputs, tool permissions, approvals, budgets, retries, timeouts, usage records and offline tests.">
+<meta property="og:title" content="AI in OUMUA — typed tasks, agents and tools"><meta property="og:description" content="OUMUA makes AI calls language constructs: typed outputs, tool permissions, approvals, budgets, retries, timeouts, usage records and offline tests."><meta property="og:image" content="/ds/brand/og-image-1200x630.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/ds/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/ds/brand/apple-touch-icon.png"><meta name="theme-color" content="#08070D">
+<link rel="stylesheet" href="/ds/oumua.css">
+<style>
+.pg-hero { padding: 80px 0 48px; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 48px; align-items: center; }
+.pg-hero h1 { font-size: 54px; line-height: 1.04; margin: 0 0 18px; letter-spacing: -.02em; }
+.pg-hero h1 em { font-style: normal; background: linear-gradient(90deg, var(--o-lavender), var(--o-accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.pg-eyebrow { color: var(--o-accent); font-weight: 600; letter-spacing: .14em; text-transform: uppercase; font-size: 12px; margin-bottom: 14px; }
+.pg-lead { font-size: 18px; color: var(--o-muted); line-height: 1.6; max-width: 36em; }
+.pg-cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 26px; }
+.pg-art { width: 100%; height: auto; filter: drop-shadow(0 30px 60px rgba(121,80,216,.25)); }
+.pg-section { padding: 60px 0; border-top: 1px solid var(--o-border); }
+.pg-section h2 { font-size: 32px; margin: 0 0 10px; letter-spacing: -.01em; }
+.pg-section > p { color: var(--o-muted); max-width: 48em; line-height: 1.6; }
+.pg-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-top: 28px; }
+.pg-card h3 { margin: 0 0 6px; font-size: 16px; } .pg-card p { margin: 0; color: var(--o-muted); font-size: 14px; line-height: 1.6; } .pg-card a { display: inline-block; margin-top: 10px; font-size: 14px; }
+.pg-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; margin-top: 24px; }
+.pg-sample { margin: 0; } .pg-sample pre { margin: 0; font-size: 13px; line-height: 1.6; overflow: auto; box-shadow: var(--o-glow); }
+.pg-sample figcaption { font-size: 12px; color: var(--o-subtle); margin-bottom: 6px; font-family: var(--o-mono); }
+.pg-steps { counter-reset: s; display: grid; gap: 14px; margin-top: 26px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.pg-steps > div { padding: 18px; border: 1px solid var(--o-border); border-radius: var(--o-radius); background: var(--o-bg-2); }
+.pg-steps > div::before { counter-increment: s; content: counter(s); display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--o-primary); font-weight: 700; margin-bottom: 8px; }
+.pg-steps p { margin: 4px 0 0; color: var(--o-muted); font-size: 14px; }
+.pg-list { line-height: 1.9; color: var(--o-muted); } .pg-list b { color: var(--o-text); }
+.pg-note { font-size: 14px; color: var(--o-subtle); }
+.pg-term { font-family: var(--o-mono); font-size: 13px; background: var(--o-bg-2); border: 1px solid var(--o-border); border-radius: var(--o-radius); padding: 14px 16px; white-space: pre; overflow: auto; color: var(--o-lavender); }
+@media (max-width: 900px) { .pg-hero, .pg-split { grid-template-columns: 1fr; } .pg-hero { padding-top: 40px; } .pg-hero h1 { font-size: 40px; } }</style>
+</head>
+<body data-active="ai">
+<header id="shell"></header>
+<main class="o-container">
+<section class="pg-hero"><div><div class="pg-eyebrow">AI</div><h1>AI calls you can <em>type-check, test and trust.</em></h1><p class="pg-lead">In OUMUA, an AI call is a declaration with a typed result, explicit tools, limits and a provider. The runtime validates every response, enforces budgets and permissions, records usage and keeps an audit log.</p><div class="pg-cta"><a class="o-btn o-btn--primary o-btn--lg" href="/learn/">AI lessons</a><a class="o-btn o-btn--lg" href="/docs/#/ai/overview">AI documentation</a></div></div><img class="pg-art" src="/ds/brand/illustration-hero.svg" alt="Oumua, the OUMUA mascot, flying through space"></section>
+<section class="pg-section"><h2>Tasks, agents and tools</h2><div class="pg-split"><figure class="pg-sample"><figcaption>task.oum</figcaption><pre class="o-code" data-sample="4"></pre><script type="text/oumua" data-for="4">class Review {
+    let sentiment: String
+    let score: Integer
+    let summary: String
+}
+
+ai task classify(text: String) -> Review {
+    instructions: "Classify this product review: ${text}"
+    retries: 2
+    timeoutMs: 20000
+}
+
+match await classify("Arrived quickly and works perfectly.") {
+    Ok(r) => print("${r.sentiment} (${r.score}): ${r.summary}"),
+    Err(e) => print("AI error ${e.kind}: ${e.message}"),
+}</script></figure>
+<figure class="pg-sample"><figcaption>agent.oum</figcaption><pre class="o-code" data-sample="5"></pre><script type="text/oumua" data-for="5">tool function weather(city: String) -> String {
+    return "${city}: 18°C, light rain"
+}
+
+ai agent planner(goal: String) -> List<String> {
+    instructions: "Plan the day for: ${goal}"
+    tools: [weather]
+    maxSteps: 5
+    budgetUsd: 0.05
+}
+
+match await planner("a walking tour of Lisbon") {
+    Ok(steps) => print("plan: ${steps}"),
+    Err(e) => print("planner failed: ${e.kind}"),
+}</script></figure></div></section>
+<section class="pg-section"><h2>Built for production concerns</h2><div class="pg-cards">
+<div class="o-card pg-card"><h3>Structured output</h3><p>Responses are validated against the declared type and retried when they don't fit.</p><a href="/docs/#/ai/structured-outputs">Structured outputs →</a></div>
+<div class="o-card pg-card"><h3>Permissions and approval</h3><p>Agents can only use listed tools; tools can require a human to approve each call.</p><a href="/docs/#/ai/permissions">Permissions →</a></div>
+<div class="o-card pg-card"><h3>Providers</h3><p>Anthropic, OpenAI, Ollama (local models) and an offline mock. Keys stay in environment variables, never in code.</p><a href="/docs/#/ai/providers">Providers →</a></div>
+<div class="o-card pg-card"><h3>Retries, timeouts, budgets</h3><p>Per-declaration retries and timeouts, per-call and per-run spending limits.</p><a href="/docs/#/ai/limits">Limits →</a></div>
+<div class="o-card pg-card"><h3>Usage and audit</h3><p>Token and cost records for every call and an audit trail of tool use.</p><a href="/docs/#/ai/usage-audit">Usage and audit →</a></div>
+<div class="o-card pg-card"><h3>Offline tests</h3><p>Fixtures script model responses so AI code runs in tests and CI without a network.</p><a href="/docs/#/ai/testing">Testing AI →</a></div>
+</div></section>
+</main>
+<footer class="o-footer"><img src="/ds/brand/icon.svg" alt="" width="20" height="20"><span>© OUMUA</span><a href="/product/language/">Language</a><a href="/downloads/">Downloads</a><a href="/docs/">Documentation</a><a href="/learn/">Tutorials</a><a href="/community/">Community</a><a href="/docs/#/changelog">Changelog</a><a href="/docs/#/legal/terms">Terms</a><a href="/docs/#/legal/privacy">Privacy</a></footer>
+<script type="module" src="/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# Caddy reverse proxy with automatic HTTPS. Replace example.com with your domain.
+# Install Caddy (https://caddyserver.com/docs/install), copy this to /etc/caddy/Caddyfile, then: sudo systemctl reload caddy
+example.com {
+	encode gzip
+	reverse_proxy 127.0.0.1:8787 {
+		flush_interval -1        # stream run output and logs (Server-Sent Events) immediately
+	}
+}
+
+# Optional: per-app hostnames when OUMUA_APPS_DOMAIN=apps.example.com (needs a wildcard DNS record
+# *.apps.example.com and a DNS provider plugin for wildcard certificates — see Caddy's docs).
+# *.apps.example.com {
+#	reverse_proxy 127.0.0.1:8787
+# }

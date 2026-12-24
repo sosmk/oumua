@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OUMUA Playground</title>
+<meta name="description" content="Write and run OUMUA in your browser with the real compiler.">
+<link rel="icon" href="/ds/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/ds/brand/apple-touch-icon.png"><meta name="theme-color" content="#08070D"><link rel="stylesheet" href="/ds/oumua.css"><link rel="stylesheet" href="/studio/studio.css"><link rel="stylesheet" href="/playground/playground.css">
+</head>
+<body>
+<header id="shell"></header>
+<div class="pg">
+  <div class="pg-bar">
+    <select class="o-input" id="examples" aria-label="Examples" style="max-width:220px"><option value="">Examples…</option></select>
+    <span class="o-muted" id="title"></span>
+    <span class="o-grow"></span>
+    <span class="o-muted" id="diagSummary" aria-live="polite"></span>
+    <button class="o-btn o-btn--sm" id="format" title="Format (Shift+Alt+F)">Format</button>
+    <button class="o-btn o-btn--sm" id="share">Share</button>
+    <button class="o-btn o-btn--sm" id="save">Save to my projects</button>
+    <button class="o-btn o-btn--primary o-btn--sm" id="run" title="Run (Ctrl+Enter)">▶ Run</button>
+    <button class="o-btn o-btn--sm o-hidden" id="stop">■ Stop</button>
+  </div>
+  <div class="pg-main">
+    <div class="pg-editor" id="editor"></div>
+    <div class="pg-out">
+      <div class="o-tabs pg-tabs" role="tablist"><button class="o-tab" role="tab" data-tab="output" aria-selected="true">Output</button><button class="o-tab" role="tab" data-tab="problems" aria-selected="false">Problems <span id="probCount"></span></button></div>
+      <pre class="pg-output" id="output" aria-live="polite"></pre>
+      <div class="pg-problems o-hidden" id="problems"></div>
+    </div>
+  </div>
+</div>
+<script type="module" src="/playground/playground.js"></script>
+</body>
+</html>

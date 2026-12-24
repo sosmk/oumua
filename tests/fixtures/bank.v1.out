@@ -1,0 +1,4 @@
+transfer ok
+transfer failed: insufficient funds: have 2500, need 99999
+Ada's checking: 7500
+Bob's checking: 2500

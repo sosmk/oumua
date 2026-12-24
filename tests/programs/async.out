@@ -1,0 +1,13 @@
+spawned
+start a
+start b
+end b
+B
+end a
+A
+start x
+start y
+end x
+end y
+["X", "Y"]
+42

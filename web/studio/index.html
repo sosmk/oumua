@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OUMUA Studio</title>
+<link rel="icon" href="/ds/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/ds/brand/apple-touch-icon.png"><meta name="theme-color" content="#08070D">
+<link rel="stylesheet" href="/ds/oumua.css">
+<link rel="stylesheet" href="/studio/studio.css">
+</head>
+<body>
+<div id="app" class="st" data-view="loading">
+  <header class="st-top">
+    <a class="o-brand" href="/"><img src="/ds/brand/icon.svg" alt=""><img class="o-brand-word" src="/ds/brand/wordmark.svg" alt="OUMUA"></a>
+    <span class="st-product">Studio</span>
+    <nav class="st-crumbs" id="crumbs"></nav>
+    <div class="o-grow"></div>
+    <div class="st-actions" id="runActions">
+      <button class="o-btn o-btn--primary o-btn--sm" data-cmd="run" data-testid="run" data-tooltip="Run (Ctrl+Enter)">▶ Run</button>
+      <button class="o-btn o-btn--sm" data-cmd="debug" data-testid="debug" data-tooltip="Debug (F5)">Debug</button>
+      <button class="o-btn o-btn--sm" data-cmd="test" data-testid="test" data-tooltip="Run tests">Test</button>
+      <button class="o-btn o-btn--sm" data-cmd="check" data-testid="check" data-tooltip="Type-check">Check</button>
+      <button class="o-btn o-btn--sm" data-cmd="profile" data-testid="profile" data-tooltip="Profile">Profile</button>
+      <button class="o-btn o-btn--sm o-btn--danger" data-cmd="stop" data-testid="stop" disabled>■ Stop</button>
+    </div>
+    <button class="o-btn o-btn--ghost o-btn--sm" data-cmd="palette" data-tooltip="Command palette (Ctrl+Shift+P)">⌘</button>
+    <button class="o-btn o-btn--ghost o-btn--sm" id="accountBtn" data-cmd="account" data-testid="account">Account</button>
+  </header>
+
+  <main class="st-loading" id="loading"><div class="o-loading" role="status">Starting OUMUA Studio…</div></main>
+
+  <main class="st-auth o-hidden" id="auth">
+    <div class="o-card st-authcard">
+      <img src="/ds/wordmark.svg" alt="OUMUA" width="220">
+      <p class="o-muted">Sign in to open your projects in Studio.</p>
+      <div class="o-tabs" role="tablist"><button class="o-tab" role="tab" aria-selected="true" data-authtab="login">Sign in</button><button class="o-tab" role="tab" aria-selected="false" data-authtab="register">Create account</button></div>
+      <form id="authForm" class="o-stack" style="margin-top:16px">
+        <label class="o-field register-only o-hidden"><span class="o-label">Email</span><input class="o-input" name="email" type="email" autocomplete="email"></label>
+        <label class="o-field"><span class="o-label" id="loginLabel">Email or username</span><input class="o-input" name="login" autocomplete="username" required></label>
+        <label class="o-field"><span class="o-label">Password</span><input class="o-input" name="password" type="password" autocomplete="current-password" required minlength="10"></label>
+        <div class="o-error-text" id="authError" role="alert"></div>
+        <button class="o-btn o-btn--primary" type="submit" data-testid="auth-submit">Sign in</button>
+      </form>
+    </div>
+  </main>
+
+  <main class="st-dash o-hidden" id="dashboard">
+    <div class="o-container">
+      <div class="o-row st-dashhead"><h1>Projects</h1><div class="o-grow"></div>
+        <button class="o-btn" data-cmd="importProject">Import</button>
+        <button class="o-btn o-btn--primary" data-cmd="newProject" data-testid="new-project">New project</button></div>
+      <div id="projectList" class="st-grid"></div>
+    </div>
+  </main>
+
+  <main class="st-work o-hidden" id="workspace">
+    <nav class="st-activity" aria-label="Views">
+      <button class="st-act" data-side="explorer" aria-pressed="true" data-tooltip="Explorer">📁</button>
+      <button class="st-act" data-side="search" data-tooltip="Search">🔍</button>
+      <button class="st-act" data-side="debugger" data-tooltip="Run and debug">🐞</button>
+      <button class="st-act" data-side="outline" data-tooltip="Outline">≡</button>
+      <div class="o-grow"></div>
+      <button class="st-act" data-cmd="toggleAi" data-tooltip="AI assistant" data-testid="ai-toggle">✦</button>
+      <button class="st-act" data-cmd="settings" data-tooltip="Settings">⚙</button>
+    </nav>
+    <aside class="st-side" id="side">
+      <section data-panel="explorer"><div class="st-sidehead"><span>Explorer</span><span class="o-grow"></span>
+        <button class="o-btn o-btn--ghost o-btn--icon o-btn--sm" data-cmd="newFile" data-tooltip="New file" data-testid="new-file">＋</button></div>
+        <div id="tree" class="st-tree" role="tree"></div></section>
+      <section data-panel="search" class="o-hidden"><div class="st-sidehead"><span>Search</span></div>
+        <div class="o-stack" style="padding:8px"><input class="o-input" id="searchQ" placeholder="Search project"><input class="o-input" id="replaceQ" placeholder="Replace with"><button class="o-btn o-btn--sm" data-cmd="replaceAll">Replace all</button></div>
+        <div id="searchResults" class="st-list"></div></section>
+      <section data-panel="debugger" class="o-hidden"><div class="st-sidehead"><span>Run and debug</span></div>
+        <div class="o-row st-debugbar" id="debugBar">
+          <button class="o-btn o-btn--sm" data-cmd="dbgContinue" data-testid="dbg-continue" data-tooltip="Continue (F5)">▶</button>
+          <button class="o-btn o-btn--sm" data-cmd="dbgOver" data-testid="dbg-over" data-tooltip="Step over (F10)">↷</button>
+          <button class="o-btn o-btn--sm" data-cmd="dbgInto" data-testid="dbg-into" data-tooltip="Step into (F11)">↓</button>
+          <button class="o-btn o-btn--sm" data-cmd="dbgOut" data-testid="dbg-out" data-tooltip="Step out (Shift+F11)">↑</button>
+          <button class="o-btn o-btn--sm" data-cmd="stop" data-tooltip="Stop">■</button></div>
+        <div class="st-subhead">Variables</div><div id="variables" class="st-list" data-testid="variables"></div>
+        <div class="st-subhead">Call stack</div><div id="callstack" class="st-list" data-testid="callstack"></div>
+        <div class="st-subhead">Breakpoints</div><div id="bpList" class="st-list"></div></section>
+      <section data-panel="outline" class="o-hidden"><div class="st-sidehead"><span>Outline</span></div><div id="outline" class="st-list"></div></section>
+    </aside>
+    <div class="st-resize st-resize--v" data-resize="side"></div>
+    <section class="st-center">
+      <div class="st-tabs" id="tabs" role="tablist"></div>
+      <div class="st-editor" id="editorHost"><div class="o-empty"><h3>No file open</h3><p>Pick a file in the explorer.</p></div></div>
+      <div class="st-resize st-resize--h" data-resize="bottom"></div>
+      <section class="st-bottom" id="bottom">
+        <div class="o-tabs st-btabs" role="tablist">
+          <button class="o-tab" role="tab" aria-selected="true" data-btab="output" data-testid="tab-output">Output</button>
+          <button class="o-tab" role="tab" aria-selected="false" data-btab="problems" data-testid="tab-problems">Problems <span class="o-badge" id="problemCount">0</span></button>
+          <button class="o-tab" role="tab" aria-selected="false" data-btab="tests">Tests</button>
+          <button class="o-tab" role="tab" aria-selected="false" data-btab="profiler" data-testid="tab-profiler">Profiler</button>
+          <div class="o-grow"></div><span class="o-muted st-status" id="runStatus"></span>
+          <button class="o-btn o-btn--ghost o-btn--sm" data-cmd="clearOutput">Clear</button>
+        </div>
+        <pre class="st-output" data-bpanel="output" id="output" data-testid="output" tabindex="0"></pre>
+        <div class="st-list o-hidden" data-bpanel="problems" id="problems" data-testid="problems"></div>
+        <div class="st-list o-hidden" data-bpanel="tests" id="tests"></div>
+        <div class="o-hidden st-prof" data-bpanel="profiler" id="profiler" data-testid="profiler"></div>
+      </section>
+    </section>
+    <div class="st-resize st-resize--v o-hidden" data-resize="ai"></div>
+    <aside class="st-ai o-hidden" id="ai" data-testid="ai-panel">
+      <div class="st-sidehead"><span>✦ AI assistant</span><span class="o-grow"></span><span class="o-badge" id="aiModel"></span></div>
+      <div class="st-aibtns">
+        <button class="o-btn o-btn--sm" data-ai="explain">Explain</button><button class="o-btn o-btn--sm" data-ai="fix" data-testid="ai-fix">Fix errors</button>
+        <button class="o-btn o-btn--sm" data-ai="tests">Write tests</button><button class="o-btn o-btn--sm" data-ai="docs">Document</button>
+        <button class="o-btn o-btn--sm" data-ai="refactor">Refactor</button><button class="o-btn o-btn--sm" data-ai="review">Review</button></div>
+      <div id="aiLog" class="st-ailog" aria-live="polite"></div>
+      <form id="aiForm" class="st-aiform"><textarea class="o-textarea" id="aiPrompt" placeholder="Ask about this project, or describe code to generate…" rows="3"></textarea>
+        <div class="o-row"><span class="o-muted o-grow" id="aiUsage"></span><button class="o-btn o-btn--sm" type="button" data-ai="generate">Generate</button><button class="o-btn o-btn--primary o-btn--sm" type="submit">Ask</button></div></form>
+    </aside>
+  </main>
+
+  <footer class="st-statusbar" id="statusbar"><span id="sbEditor"></span><span class="o-grow"></span><span id="sbCursor"></span><span id="sbLang">OUMUA</span></footer>
+</div>
+<script type="module" src="/studio/studio.js"></script>
+</body>
+</html>

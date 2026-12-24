@@ -1,0 +1,5 @@
+body { overflow: hidden; } .pg { height: calc(100dvh - 60px); }
+.pg-bar .o-btn, .pg-bar .o-input { height: 44px; } #examples { width: 210px; } .pg-bar .o-btn { padding: 0 16px; font-size: 15px; } #run, #stop { min-width: 84px; }
+.pg-out { display: flex; flex-direction: column; min-height: 0; } #output { flex: 1; overflow: auto; padding: 16px; min-height: 0; }
+#problems { max-height: 40%; overflow: auto; flex-shrink: 0; } #problems button { display: block; width: 100%; text-align: left; background: rgba(255,107,129,.1); border: 0; border-bottom: 1px solid var(--o-border); color: var(--o-danger); font: 13px/1.5 var(--o-mono); padding: 10px 16px; cursor: pointer; }
+@media (max-width: 800px) { .pg-main { grid-template-rows: 1.2fr 1fr; } #examples { width: 100%; flex: 1 1 100%; } #format { display: none; } }

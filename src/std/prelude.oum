@@ -1,0 +1,536 @@
+--- OUMUA standard prelude (v0.1)
+--- Always in scope. Primitives are `native`; everything else is written in OUMUA.
+
+native function print<T>(value: T)
+native function input(prompt: String) -> String?
+native function panic(message: String) -> Never
+native function toString<T>(value: T) -> String
+native function sleep(ms: Integer) -> Task<Void>
+native function range(start: Integer, end: Integer, inclusive: Boolean) -> List<Integer>
+
+function assert(condition: Boolean, message: String) {
+    if !condition {
+        panic("assertion failed: " + message)
+    }
+}
+
+function assertEqual<T>(actual: T, expected: T) {
+    if actual != expected {
+        panic("assertion failed: expected ${expected}, got ${actual}")
+    }
+}
+
+async function awaitAll<T>(tasks: List<Task<T>>) -> List<T> {
+    var out: List<T> = []
+    for t in tasks {
+        out.push(await t)
+    }
+    return out
+}
+
+-- ---------------------------------------------------------------- Integer
+extend Integer {
+    native function toFloat() -> Float
+    native function toString() -> String
+    native function pow(exponent: Integer) -> Integer
+    function abs() -> Integer {
+        if self < 0 { return -self }
+        return self
+    }
+    function min(other: Integer) -> Integer {
+        if other < self { return other }
+        return self
+    }
+    function max(other: Integer) -> Integer {
+        if other > self { return other }
+        return self
+    }
+    function clamp(low: Integer, high: Integer) -> Integer {
+        return self.max(low).min(high)
+    }
+}
+
+-- ---------------------------------------------------------------- Float
+extend Float {
+    native function toInteger() -> Integer
+    native function toString() -> String
+    native function abs() -> Float
+    native function floor() -> Float
+    native function ceil() -> Float
+    native function round() -> Float
+    native function sqrt() -> Float
+    native function isNaN() -> Boolean
+    function min(other: Float) -> Float {
+        if other < self { return other }
+        return self
+    }
+    function max(other: Float) -> Float {
+        if other > self { return other }
+        return self
+    }
+}
+
+extend Boolean {
+    native function toString() -> String
+}
+
+-- ---------------------------------------------------------------- String
+extend String {
+    native function length() -> Integer
+    native function upper() -> String
+    native function lower() -> String
+    native function trim() -> String
+    native function contains(part: String) -> Boolean
+    native function startsWith(prefix: String) -> Boolean
+    native function endsWith(suffix: String) -> Boolean
+    native function split(separator: String) -> List<String>
+    native function replace(target: String, replacement: String) -> String
+    native function indexOf(part: String) -> Integer?
+    native function substring(start: Integer, end: Integer) -> String
+    native function chars() -> List<String>
+    native function repeat(count: Integer) -> String
+    native function parseInteger() -> Integer?
+    native function parseFloat() -> Float?
+    native function toString() -> String
+    function isEmpty() -> Boolean {
+        return self.length() == 0
+    }
+    native function padStart(width: Integer, fill: String) -> String
+    native function padEnd(width: Integer, fill: String) -> String
+    native function trimStart() -> String
+    native function trimEnd() -> String
+    native function count(part: String) -> Integer
+    function isBlank() -> Boolean {
+        return self.trim().length() == 0
+    }
+    function lines() -> List<String> {
+        return self.replace("\r\n", "\n").split("\n")
+    }
+}
+
+-- ---------------------------------------------------------------- List
+extend List<T> {
+    native function length() -> Integer
+    native function push(item: T)
+    native function pop() -> T?
+    native function get(index: Integer) -> T?
+    native function set(index: Integer, item: T)
+    native function insert(index: Integer, item: T)
+    native function removeAt(index: Integer) -> T
+    native function contains(item: T) -> Boolean
+    native function indexOf(item: T) -> Integer?
+    native function slice(start: Integer, end: Integer) -> List<T>
+    native function reverse() -> List<T>
+    native function concat(other: List<T>) -> List<T>
+    native function join(separator: String) -> String
+    native function clear()
+
+    native function distinct() -> List<T>
+    function isEmpty() -> Boolean {
+        return self.length() == 0
+    }
+    function take(n: Integer) -> List<T> {
+        return self.slice(0, n.clamp(0, self.length()))
+    }
+    function drop(n: Integer) -> List<T> {
+        return self.slice(n.clamp(0, self.length()), self.length())
+    }
+    function flatMap<U>(transform: (T) -> List<U>) -> List<U> {
+        var out: List<U> = []
+        for item in self {
+            for x in transform(item) {
+                out.push(x)
+            }
+        }
+        return out
+    }
+    function first() -> T? {
+        return self.get(0)
+    }
+    function last() -> T? {
+        return self.get(self.length() - 1)
+    }
+    function map<U>(transform: (T) -> U) -> List<U> {
+        var out: List<U> = []
+        for item in self {
+            out.push(transform(item))
+        }
+        return out
+    }
+    function filter(keep: (T) -> Boolean) -> List<T> {
+        var out: List<T> = []
+        for item in self {
+            if keep(item) {
+                out.push(item)
+            }
+        }
+        return out
+    }
+    function reduce<U>(initial: U, combine: (U, T) -> U) -> U {
+        var acc = initial
+        for item in self {
+            acc = combine(acc, item)
+        }
+        return acc
+    }
+    function forEach(action: (T) -> Void) {
+        for item in self {
+            action(item)
+        }
+    }
+    function any(test: (T) -> Boolean) -> Boolean {
+        for item in self {
+            if test(item) { return true }
+        }
+        return false
+    }
+    function all(test: (T) -> Boolean) -> Boolean {
+        for item in self {
+            if !test(item) { return false }
+        }
+        return true
+    }
+    function find(test: (T) -> Boolean) -> T? {
+        for item in self {
+            if test(item) { return Some(item) }
+        }
+        return None
+    }
+    function count(test: (T) -> Boolean) -> Integer {
+        var n = 0
+        for item in self {
+            if test(item) { n += 1 }
+        }
+        return n
+    }
+    --- Stable merge sort. `before(a, b)` returns true when a must come before b.
+    function sortBy(before: (T, T) -> Boolean) -> List<T> {
+        let n = self.length()
+        if n <= 1 { return self.slice(0, n) }
+        let mid = n / 2
+        let left = self.slice(0, mid).sortBy(before)
+        let right = self.slice(mid, n).sortBy(before)
+        var out: List<T> = []
+        var i = 0
+        var j = 0
+        while i < left.length() && j < right.length() {
+            if before(right[j], left[i]) {
+                out.push(right[j])
+                j += 1
+            } else {
+                out.push(left[i])
+                i += 1
+            }
+        }
+        while i < left.length() {
+            out.push(left[i])
+            i += 1
+        }
+        while j < right.length() {
+            out.push(right[j])
+            j += 1
+        }
+        return out
+    }
+}
+
+-- ---------------------------------------------------------------- Map
+extend Map<K, V> {
+    native function length() -> Integer
+    native function get(key: K) -> V?
+    native function set(key: K, value: V)
+    native function has(key: K) -> Boolean
+    native function remove(key: K) -> Boolean
+    native function keys() -> List<K>
+    native function values() -> List<V>
+    native function clear()
+    function isEmpty() -> Boolean {
+        return self.length() == 0
+    }
+    function getOr(key: K, fallback: V) -> V {
+        return self.get(key) ?? fallback
+    }
+}
+
+-- ---------------------------------------------------------------- Set
+extend Set<T> {
+    native function length() -> Integer
+    native function add(item: T)
+    native function has(item: T) -> Boolean
+    native function remove(item: T) -> Boolean
+    native function toList() -> List<T>
+    function isEmpty() -> Boolean {
+        return self.length() == 0
+    }
+    function union(other: Set<T>) -> Set<T> {
+        var out: Set<T> = #{}
+        for x in self { out.add(x) }
+        for x in other { out.add(x) }
+        return out
+    }
+    function intersection(other: Set<T>) -> Set<T> {
+        var out: Set<T> = #{}
+        for x in self {
+            if other.has(x) { out.add(x) }
+        }
+        return out
+    }
+}
+
+-- ---------------------------------------------------------------- Optional
+extend Optional<T> {
+    function isSome() -> Boolean {
+        return match self { Some(_) => true, None => false }
+    }
+    function isNone() -> Boolean {
+        return !self.isSome()
+    }
+    function unwrap() -> T {
+        return match self {
+            Some(v) => v,
+            None => panic("called unwrap() on None"),
+        }
+    }
+    function unwrapOr(fallback: T) -> T {
+        return self ?? fallback
+    }
+    function map<U>(transform: (T) -> U) -> U? {
+        return match self {
+            Some(v) => Some(transform(v)),
+            None => None,
+        }
+    }
+}
+
+-- ---------------------------------------------------------------- Result
+extend Result<T, E> {
+    function isOk() -> Boolean {
+        return match self { Ok(_) => true, Err(_) => false }
+    }
+    function isErr() -> Boolean {
+        return !self.isOk()
+    }
+    function unwrap() -> T {
+        return match self {
+            Ok(v) => v,
+            Err(e) => panic("called unwrap() on Err(${e})"),
+        }
+    }
+    function unwrapErr() -> E {
+        return match self {
+            Ok(v) => panic("called unwrapErr() on Ok(${v})"),
+            Err(e) => e,
+        }
+    }
+    function unwrapOr(fallback: T) -> T {
+        return match self {
+            Ok(v) => v,
+            Err(_) => fallback,
+        }
+    }
+    function ok() -> T? {
+        return match self {
+            Ok(v) => Some(v),
+            Err(_) => None,
+        }
+    }
+    function map<U>(transform: (T) -> U) -> Result<U, E> {
+        return match self {
+            Ok(v) => Ok(transform(v)),
+            Err(e) => Err(e),
+        }
+    }
+}
+
+-- ---------------------------------------------------------------- namespaces
+namespace math {
+    let pi: Float = 3.141592653589793
+    let e: Float = 2.718281828459045
+    native function sqrt(x: Float) -> Float
+    native function sin(x: Float) -> Float
+    native function cos(x: Float) -> Float
+    native function tan(x: Float) -> Float
+    native function atan2(y: Float, x: Float) -> Float
+    native function log(x: Float) -> Float
+    native function exp(x: Float) -> Float
+    native function pow(base: Float, exponent: Float) -> Float
+    native function random() -> Float
+    native function randomInt(low: Integer, high: Integer) -> Integer
+}
+
+namespace fs {
+    native function readFile(path: String) -> Result<String, String>
+    native function writeFile(path: String, content: String) -> Result<Void, String>
+    native function appendFile(path: String, content: String) -> Result<Void, String>
+    native function exists(path: String) -> Boolean
+    native function listDir(path: String) -> Result<List<String>, String>
+    native function remove(path: String) -> Result<Void, String>
+    native function mkdir(path: String) -> Result<Void, String>
+}
+
+--- A calendar date and time in UTC.
+class DateParts {
+    let year: Integer
+    let month: Integer
+    let day: Integer
+    let hour: Integer
+    let minute: Integer
+    let second: Integer
+    let millisecond: Integer
+    --- 0 = Sunday ... 6 = Saturday
+    let weekday: Integer
+}
+
+namespace time {
+    --- Milliseconds since 1970-01-01T00:00:00Z.
+    native function now() -> Integer
+    --- High-resolution milliseconds for measuring durations.
+    native function monotonic() -> Float
+    --- Parses an ISO-8601 / RFC 3339 timestamp into epoch milliseconds.
+    native function parseIso(text: String) -> Integer?
+    --- Splits epoch milliseconds into UTC calendar fields (proleptic Gregorian calendar).
+    function utc(ms: Integer) -> DateParts {
+        var days = ms / 86400000
+        var rem = ms % 86400000
+        if rem < 0 {
+            rem += 86400000
+            days -= 1
+        }
+        -- civil-from-days (H. Hinnant)
+        let z = days + 719468
+        let era = match z >= 0 { true => z, false => z - 146096 } / 146097
+        let doe = z - era * 146097
+        let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
+        let doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
+        let mp = (5 * doy + 2) / 153
+        let d = doy - (153 * mp + 2) / 5 + 1
+        let m = match mp < 10 { true => mp + 3, false => mp - 9 }
+        let y = yoe + era * 400 + match m <= 2 { true => 1, false => 0 }
+        let wd = (days % 7 + 11) % 7
+        return DateParts(y, m, d, rem / 3600000, rem / 60000 % 60, rem / 1000 % 60, rem % 1000, wd)
+    }
+    --- Formats epoch milliseconds as ISO-8601 UTC, e.g. 2026-12-17T21:46:00.000Z
+    function toIso(ms: Integer) -> String {
+        let p = time.utc(ms)
+        let date = "${p.year.toString().padStart(4, "0")}-${p.month.toString().padStart(2, "0")}-${p.day.toString().padStart(2, "0")}"
+        let clock = "${p.hour.toString().padStart(2, "0")}:${p.minute.toString().padStart(2, "0")}:${p.second.toString().padStart(2, "0")}"
+        return "${date}T${clock}.${p.millisecond.toString().padStart(3, "0")}Z"
+    }
+}
+
+namespace log {
+    --- Structured logging to standard error. Level threshold comes from OUMUA_LOG (debug|info|warn|error; default info).
+    native function debug(message: String)
+    native function info(message: String)
+    native function warn(message: String)
+    native function error(message: String)
+}
+
+namespace crypto {
+    --- SHA-256 of the UTF-8 text, as lowercase hex.
+    native function sha256(text: String) -> String
+    --- HMAC-SHA-256 of the UTF-8 text with the given key, as lowercase hex.
+    native function hmacSha256(key: String, text: String) -> String
+    --- Cryptographically secure random bytes, hex encoded.
+    native function randomHex(byteCount: Integer) -> String
+    --- A random (version 4) UUID.
+    native function uuid() -> String
+    --- Compares two strings in constant time (for secrets and signatures).
+    native function constantTimeEquals(a: String, b: String) -> Boolean
+}
+
+namespace encoding {
+    native function base64Encode(text: String) -> String
+    native function base64Decode(text: String) -> Result<String, String>
+    native function hexEncode(text: String) -> String
+    native function urlEncode(text: String) -> String
+    native function urlDecode(text: String) -> Result<String, String>
+}
+
+--- Result of running an external program.
+class ProcessResult {
+    let code: Integer
+    let stdout: String
+    let stderr: String
+}
+
+namespace process {
+    --- Runs a program directly (no shell) with arguments. Requires the `process` permission.
+    --- Fails with Err if the program cannot start or exceeds timeoutMs.
+    native function run(program: String, args: List<String>, timeoutMs: Integer) -> Task<Result<ProcessResult, String>>
+    --- Current working directory. Requires the `fs.read` permission.
+    native function cwd() -> String
+}
+
+namespace env {
+    native function args() -> List<String>
+    native function get(name: String) -> String?
+}
+
+namespace json {
+    --- Encodes any value as compact JSON. Optionals become the value or null; Results become {"ok": ...} / {"err": ...}.
+    native function stringify<T>(value: T) -> String
+    --- Encodes any value as indented JSON.
+    native function stringifyPretty<T>(value: T) -> String
+    --- Parses JSON text and validates it against T. Errors name the failing path, e.g. "$.items[2].name: expected String, found number".
+    native function decode<T>(text: String) -> Result<T, String>
+    --- True when the text is syntactically valid JSON.
+    native function isValid(text: String) -> Boolean
+}
+
+namespace http {
+    native function get(url: String) -> Task<Result<String, String>>
+    native function post(url: String, body: String) -> Task<Result<String, String>>
+}
+
+-- ---------------------------------------------------------------- AI
+--- Why an AI task or agent failed. kind is one of: config, provider, timeout, invalid_output,
+--- budget, denied, disabled, max_steps, tool.
+class AiError {
+    let kind: String
+    let message: String
+}
+
+--- Totals for AI calls made by this program run.
+class AiUsage {
+    let calls: Integer
+    let inputTokens: Integer
+    let outputTokens: Integer
+    --- Estimated cost; None when pricing is not configured for a model that was used.
+    let costUsd: Float?
+    let durationMs: Float
+}
+
+namespace ai {
+    --- Usage so far in this run (all tasks and agents).
+    native function usage() -> AiUsage
+}
+
+-- ---------------------------------------------------------------- Cloud apps
+--- An HTTP request received by an OUMUA Cloud app. A deployed app defines
+--- `function handle(req: HttpRequest) -> HttpResponse` in its entry module.
+--- Header names are lowercase; `query` holds the decoded query-string parameters.
+class HttpRequest {
+    let method: String
+    let path: String
+    let query: Map<String, String>
+    let headers: Map<String, String>
+    let body: String
+}
+
+--- The response an OUMUA Cloud app returns from handle().
+class HttpResponse {
+    let status: Integer
+    let headers: Map<String, String>
+    let body: String
+}
+
+--- Persistent key-value storage for apps running on OUMUA Cloud (values are strings; use
+--- json.stringify / json.decode for structured data). Outside Cloud every call returns Err.
+namespace store {
+    native function get(key: String) -> Task<Result<String?, String>>
+    native function set(key: String, value: String) -> Task<Result<Void, String>>
+    native function delete(key: String) -> Task<Result<Void, String>>
+    --- Keys that start with `prefix` (at most 1000), sorted.
+    native function keys(prefix: String) -> Task<Result<List<String>, String>>
+}

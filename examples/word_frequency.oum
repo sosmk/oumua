@@ -1,0 +1,12 @@
+--- Counts word frequencies and prints the top entries.
+let text = "the quick brown fox jumps over the lazy dog the fox"
+
+let counts: Map<String, Integer> = {}
+for word in text.split(" ") {
+    counts[word] = counts.getOr(word, 0) + 1
+}
+
+let ranked = counts.keys().sortBy(fn(a, b) => counts[a] > counts[b])
+for word in ranked.slice(0, 3) {
+    print("${word}: ${counts[word]}")
+}

@@ -1,0 +1,39 @@
+var xs = [5, 3, 8]
+xs.push(1)
+print(xs)
+print(xs.length())
+print(xs.get(10))
+print(xs.pop())
+print(xs.filter(fn(x) => x > 3).map(fn(x) => x * 2))
+print(xs.reduce(0, fn(acc, x) => acc + x))
+print(xs.sortBy(fn(a, b) => a > b))
+print(xs.contains(8))
+print(xs.indexOf(8) ?? -1)
+print(xs.slice(1, 3).reverse().join("-"))
+print(xs.any(fn(x) => x == 3))
+print(xs.find(fn(x) => x > 100))
+let words: Map<String, Integer> = {}
+for w in "a b a c a".split(" ") {
+    words[w] = words.getOr(w, 0) + 1
+}
+print(words)
+print(words.keys())
+print(words.has("z"))
+let s = #{1, 2}.union(#{2, 3})
+print(s)
+print(s.intersection(#{3, 9}).toList())
+let nested: List<List<Integer>> = [[1], [2, 3]]
+nested[1][0] = 20
+print(nested)
+print([1, 2] == [1, 2])
+print({"a": 1} == {"a": 2})
+let names = ["b", "a"]
+print(names.sortBy(fn(x, y) => x < y))
+print(" Trim ".trim().upper())
+print("abc".substring(1, 3))
+print("a,b".split(","))
+print("x".repeat(3))
+print("hello".indexOf("ll"))
+print("42".parseInteger())
+print("4x".parseInteger())
+print("2.5".parseFloat())

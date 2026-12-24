@@ -1,0 +1,3 @@
+# Example crontab for the oumua user (crontab -e). Backs up the database every night at 03:17 and checks health every 5 minutes.
+17 3 * * *  cd /opt/oumua && OUMUA_DB_PATH=/opt/oumua/data/oumua.db /usr/bin/node scripts/backup.mjs /opt/oumua/backups >> /opt/oumua/backups/backup.log 2>&1
+*/5 * * * * cd /opt/oumua && /usr/bin/node scripts/healthcheck.mjs https://example.com > /dev/null || echo "OUMUA health check failed" | mail -s "OUMUA down" you@example.com

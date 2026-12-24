@@ -1,0 +1,28 @@
+1970-01-01T00:00:00.000Z
+2025-12-17T21:46:00.123Z
+1969-12-31T23:59:59.999Z
+2000-2-29 weekday 2
+Some(1797543960123)
+Some(1797465600000)
+None
+2024-02-29T23:59:59.999Z
+007|ab..|x |
+2
+true
+[1, 2, 3]
+[1, 2]
+[4]
+[1, 10, 2, 20]
+ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8
+16
+36
+true
+false
+aMOpbGxv
+Ok("héllo")
+true
+41e282ac
+a%20b%26c
+Ok("€")
+Err("process execution is not permitted (grant it with --allow-process or [permissions] process = true)")

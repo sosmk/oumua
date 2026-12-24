@@ -1,0 +1,3 @@
+function f(s: String) -> Integer {
+    return s.parseInteger()?
+}

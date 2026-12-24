@@ -1,0 +1,12 @@
+9007199254740993
+Item { name: "pen", qty: 2, price: 1.5, note: None }
+#{"a", "b"}
+{"id":"9007199254740993","items":[{"name":"pen","qty":2,"price":1.5,"note":null}],"tags":["a","b"],"meta":{"x":1}}
+Err("$.items[0].name: expected String, found number")
+true
+Ok({"a": [1.0, 2.5]})
+Ok(None)
+[
+  1,
+  null
+]

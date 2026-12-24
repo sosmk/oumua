@@ -1,0 +1,12 @@
+let path = "/tmp/oumua-golden-fs.txt"
+print(fs.writeFile(path, "line1\n"))
+print(fs.appendFile(path, "line2"))
+print(fs.readFile(path).unwrap().lines())
+print(fs.exists(path))
+print(fs.remove(path))
+print(fs.exists(path))
+match fs.readFile(path) {
+    Ok(_) => print("unexpected"),
+    Err(e) => print(e.contains("no such file") || e.contains("ENOENT")),
+}
+print(json.stringify({"n": [Some(1), None]}))

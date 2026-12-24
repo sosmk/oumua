@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download OUMUA Studio</title>
+<meta name="description" content="Download OUMUA Studio for macOS, Windows and Linux, with checksums, release notes and system requirements.">
+<meta property="og:title" content="Download OUMUA Studio"><meta property="og:description" content="Download OUMUA Studio for macOS, Windows and Linux, with checksums, release notes and system requirements."><meta property="og:image" content="/ds/brand/og-image-1200x630.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/ds/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/ds/brand/apple-touch-icon.png"><meta name="theme-color" content="#08070D">
+<link rel="stylesheet" href="/ds/oumua.css">
+<style>
+.pg-hero { padding: 80px 0 48px; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 48px; align-items: center; }
+.pg-hero h1 { font-size: 54px; line-height: 1.04; margin: 0 0 18px; letter-spacing: -.02em; }
+.pg-hero h1 em { font-style: normal; background: linear-gradient(90deg, var(--o-lavender), var(--o-accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.pg-eyebrow { color: var(--o-accent); font-weight: 600; letter-spacing: .14em; text-transform: uppercase; font-size: 12px; margin-bottom: 14px; }
+.pg-lead { font-size: 18px; color: var(--o-muted); line-height: 1.6; max-width: 36em; }
+.pg-cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 26px; }
+.pg-art { width: 100%; height: auto; filter: drop-shadow(0 30px 60px rgba(121,80,216,.25)); }
+.pg-section { padding: 60px 0; border-top: 1px solid var(--o-border); }
+.pg-section h2 { font-size: 32px; margin: 0 0 10px; letter-spacing: -.01em; }
+.pg-section > p { color: var(--o-muted); max-width: 48em; line-height: 1.6; }
+.pg-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-top: 28px; }
+.pg-card h3 { margin: 0 0 6px; font-size: 16px; } .pg-card p { margin: 0; color: var(--o-muted); font-size: 14px; line-height: 1.6; } .pg-card a { display: inline-block; margin-top: 10px; font-size: 14px; }
+.pg-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; margin-top: 24px; }
+.pg-sample { margin: 0; } .pg-sample pre { margin: 0; font-size: 13px; line-height: 1.6; overflow: auto; box-shadow: var(--o-glow); }
+.pg-sample figcaption { font-size: 12px; color: var(--o-subtle); margin-bottom: 6px; font-family: var(--o-mono); }
+.pg-steps { counter-reset: s; display: grid; gap: 14px; margin-top: 26px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.pg-steps > div { padding: 18px; border: 1px solid var(--o-border); border-radius: var(--o-radius); background: var(--o-bg-2); }
+.pg-steps > div::before { counter-increment: s; content: counter(s); display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--o-primary); font-weight: 700; margin-bottom: 8px; }
+.pg-steps p { margin: 4px 0 0; color: var(--o-muted); font-size: 14px; }
+.pg-list { line-height: 1.9; color: var(--o-muted); } .pg-list b { color: var(--o-text); }
+.pg-note { font-size: 14px; color: var(--o-subtle); }
+.pg-term { font-family: var(--o-mono); font-size: 13px; background: var(--o-bg-2); border: 1px solid var(--o-border); border-radius: var(--o-radius); padding: 14px 16px; white-space: pre; overflow: auto; color: var(--o-lavender); }
+@media (max-width: 900px) { .pg-hero, .pg-split { grid-template-columns: 1fr; } .pg-hero { padding-top: 40px; } .pg-hero h1 { font-size: 40px; } }.dl-sha{font-size:11px;word-break:break-all}.dl-rel{margin-bottom:28px}.dl-rel summary{cursor:pointer;padding:8px 0}</style>
+</head>
+<body data-active="downloads">
+<header id="shell"></header>
+<main class="o-container">
+<section class="pg-hero" style="padding-bottom:24px"><div><div class="pg-eyebrow">Downloads</div><h1>Get <em>OUMUA Studio.</em></h1><p class="pg-lead">The desktop app bundles the OUMUA compiler and toolchain. Projects stay on your computer and everything except Cloud, Marketplace installs and the AI assistant works offline.</p><div class="pg-cta" id="dlPrimary"><div class="o-loading" role="status">Checking published releases…</div></div></div><img class="pg-art" src="/ds/brand/illustration-success.svg" alt=""></section>
+<section class="pg-section" id="dlAll"></section>
+<section class="pg-section"><h2>Other ways to use OUMUA</h2><div class="pg-cards">
+<div class="o-card pg-card"><h3>Web Studio</h3><p>The same editor in your browser; projects are stored in your account.</p><a href="/studio/">Open Web Studio →</a></div>
+<div class="o-card pg-card"><h3>Command line</h3><p>Build the toolchain from source with Node.js 22 or later: <code>npm install &amp;&amp; npm run build</code>, then use <code>bin/oumua</code>.</p><a href="/docs/#/getting-started/install">Installation guide →</a></div>
+<div class="o-card pg-card"><h3>Playground</h3><p>Run small programs in the browser without installing anything.</p><a href="/playground/">Open the Playground →</a></div>
+</div></section>
+<section class="pg-section"><h2>System requirements</h2><div id="dlReq" class="pg-list"></div>
+<h2 style="margin-top:32px">Verifying a download</h2><p>Compare the SHA-256 checksum shown next to each file with the one you compute:</p>
+<div class="pg-term">macOS / Linux:  shasum -a 256 &lt;file&gt;
+Windows:        Get-FileHash &lt;file&gt; -Algorithm SHA256</div>
+<p class="pg-note">Unsigned builds are labelled as such. macOS will block an unsigned or un-notarized app and Windows SmartScreen will warn about an unsigned installer; see <a href="/docs/#/getting-started/install">installation</a> for what to expect.</p></section>
+</main>
+<footer class="o-footer"><img src="/ds/brand/icon.svg" alt="" width="20" height="20"><span>© OUMUA</span><a href="/product/language/">Language</a><a href="/downloads/">Downloads</a><a href="/docs/">Documentation</a><a href="/learn/">Tutorials</a><a href="/community/">Community</a><a href="/docs/#/changelog">Changelog</a><a href="/docs/#/legal/terms">Terms</a><a href="/docs/#/legal/privacy">Privacy</a></footer>
+<script type="module" src="/site.js"></script>
+<script type="module" src="page.js"></script>
+</body>
+</html>

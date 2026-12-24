@@ -1,0 +1,34 @@
+# Using Studio
+
+OUMUA Studio is the IDE for OUMUA. It comes in two forms with the same editor:
+
+- **Studio Desktop** for macOS, Windows and Linux. Projects are folders on your computer; it works offline. See [Studio Desktop](#/platform/studio-desktop).
+- **Web Studio** at [/studio/](/studio/). Projects live in your account.
+
+## The window
+
+| Area | What's there |
+|---|---|
+| Activity bar (left) | Explorer, Search, Source control (desktop), Cloud (desktop), Run and debug, Outline, AI assistant, Settings |
+| Editor | Tabs, completion, hover, diagnostics, breakpoints in the gutter |
+| Bottom panel | Output, Problems, Tests, Profiler, Terminal (desktop) |
+| Status bar | Editor engine, cursor position, language |
+
+## Everyday keys
+
+| Action | Shortcut |
+|---|---|
+| Run | Ctrl+Enter |
+| Debug / continue | F5 |
+| Step over / into / out | F10 / F11 / Shift+F11 |
+| Save all | Ctrl+S |
+| Command palette | Ctrl+Shift+P (or F1) |
+| Go to definition / references | F12 / Shift+F12 |
+| Rename symbol | F2 |
+| Format document | Shift+Alt+F |
+| Toggle sidebar / panel | Ctrl+B / Ctrl+J |
+| New terminal (desktop) | Ctrl+` |
+
+On macOS, Cmd works wherever Ctrl is listed.
+
+More detail: [Studio reference](#/platform/studio).

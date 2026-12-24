@@ -1,0 +1,42 @@
+function makeCounter() -> () -> Integer {
+    var count = 0
+    return fn() -> Integer {
+        count += 1
+        return count
+    }
+}
+let c1 = makeCounter()
+let c2 = makeCounter()
+c1()
+c1()
+print(c1())
+print(c2())
+
+var fns: List<() -> Integer> = []
+for i in 0..3 {
+    fns.push(fn() => i * 10)
+}
+print(fns.map(fn(f) => f()))
+
+function compose(f: (Integer) -> Integer, g: (Integer) -> Integer) -> (Integer) -> Integer {
+    return fn(x) => g(f(x))
+}
+let inc = fn(x: Integer) => x + 1
+let dbl = fn(x: Integer) => x * 2
+print(compose(inc, dbl)(5))
+
+function outer() -> Integer {
+    var x = 1
+    let addLater = fn(n: Integer) {
+        let deeper = fn() { x += n }
+        deeper()
+    }
+    addLater(5)
+    addLater(10)
+    return x
+}
+print(outer())
+
+function apply(f: (Integer) -> Integer, v: Integer) -> Integer { return f(v) }
+function square(x: Integer) -> Integer { return x * x }
+print(apply(square, 7))

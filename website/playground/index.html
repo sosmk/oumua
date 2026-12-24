@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OUMUA Playground</title><meta name="description" content="Write and run OUMUA in your browser. No account needed.">
+<link rel="icon" href="/ds/favicon.svg" type="image/svg+xml"><meta name="theme-color" content="#08070D">
+<link rel="stylesheet" href="/ds/oumua.css"><link rel="stylesheet" href="/studio/studio.css"><link rel="stylesheet" href="/playground/playground.css"><link rel="stylesheet" href="/ds/site.css"><link rel="stylesheet" href="/playground/static.css"></head>
+<body><header id="shell"></header>
+<main class="pg"><h1 class="o-sr">OUMUA Playground</h1>
+<div class="pg-bar"><select class="o-input" id="examples" aria-label="Examples"><option value="">Examples</option></select><span class="o-muted" id="diag" aria-live="polite"></span><span class="o-grow"></span>
+<button class="o-btn" id="format">Format</button><button class="o-btn" id="share">Share</button><button class="o-btn o-btn--primary" id="run" title="Ctrl+Enter">Run</button><button class="o-btn o-btn--danger o-hidden" id="stop">Stop</button></div>
+<div class="pg-main"><div class="pg-editor" id="editor"></div><section class="pg-out" aria-label="Output"><div id="problems"></div><div class="run-out" id="output" tabindex="0"></div></section></div></main>
+<script type="module" src="/playground/playground.js"></script></body></html>

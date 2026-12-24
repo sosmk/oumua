@@ -1,0 +1,2 @@
+function f(n: Integer) -> Integer { return f(n + 1) }
+print(f(0))

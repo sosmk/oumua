@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OUMUA Docs</title>
+<meta name="description" content="Documentation for the OUMUA programming language, Studio, packages and Cloud.">
+<link rel="icon" href="/ds/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/ds/brand/apple-touch-icon.png"><meta name="theme-color" content="#08070D"><link rel="stylesheet" href="/ds/oumua.css">
+<style>
+.dc { display: grid; grid-template-columns: 250px minmax(0, 1fr) 200px; gap: 32px; max-width: 1280px; margin: 0 auto; padding: 24px; }
+.dc-nav { position: sticky; top: 76px; align-self: start; max-height: calc(100vh - 96px); overflow: auto; }
+.dc-nav h4 { margin: 18px 0 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--o-subtle); }
+.dc-nav a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--o-muted); font-size: 14px; }
+.dc-nav a:hover { color: var(--o-text); text-decoration: none; background: var(--o-surface); }
+.dc-nav a[aria-current] { color: var(--o-text); background: var(--o-surface-2); box-shadow: inset 2px 0 0 var(--o-accent); }
+.dc-toc { position: sticky; top: 76px; align-self: start; font-size: 13px; }
+.dc-toc a { display: block; color: var(--o-muted); padding: 3px 0; } .dc-toc a.l3 { padding-left: 12px; }
+.dc-search { position: relative; margin-bottom: 8px; }
+.dc-results { position: absolute; left: 0; right: 0; top: 40px; z-index: 30; max-height: 360px; overflow: auto; }
+.dc-results a { display: block; padding: 8px 10px; color: var(--o-text); border-bottom: 1px solid var(--o-border); } .dc-results small { color: var(--o-muted); display: block; }
+.dc-pager { display: flex; justify-content: space-between; margin-top: 48px; border-top: 1px solid var(--o-border); padding-top: 16px; }
+@media (max-width: 1100px) { .dc { grid-template-columns: 220px minmax(0, 1fr); } .dc-toc { display: none; } }
+@media (max-width: 760px) { .dc { grid-template-columns: 1fr; } .dc-nav { position: static; max-height: none; } }
+</style>
+</head>
+<body>
+<header id="shell"></header>
+<div class="dc">
+  <aside class="dc-nav" aria-label="Documentation"><div class="dc-search"><input class="o-input" id="q" type="search" placeholder="Search docs" aria-label="Search docs" autocomplete="off"><div class="o-menu dc-results o-hidden" id="results"></div></div><nav id="nav"></nav></aside>
+  <main><article class="md" id="doc"><div class="o-loading" role="status">Loading…</div></article><nav class="dc-pager" id="pager"></nav></main>
+  <aside class="dc-toc" aria-label="On this page"><b>On this page</b><div id="toc"></div></aside>
+</div>
+<script type="module" src="/docs/docs.js"></script>
+</body>
+</html>

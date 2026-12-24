@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="OUMUA maskable icon">
+  <title>OUMUA maskable icon</title>
+  <defs>
+  <filter id="oumua-glow" x="-50%" y="-80%" width="200%" height="260%"><feGaussianBlur stdDeviation="14"/></filter>
+  <filter id="oumua-eyeglow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <linearGradient id="oumua-rock" x1="0" y1="-1" x2="0" y2="1"><stop offset="0" stop-color="#5B4E6E"/><stop offset="0.55" stop-color="#3A3148"/><stop offset="1" stop-color="#221C2D"/></linearGradient>
+</defs>
+  
+  <rect width="512" height="512" fill="#100D19"/><g transform="translate(213.4,304) rotate(-24) scale(0.7)">
+    <path d="M-150,6 C-154,-26 -132,-48 -100,-56 L20,-74 C80,-80 130,-70 150,-40 C166,-14 156,20 120,36 L20,62 C-40,74 -100,74 -130,56 C-146,46 -150,28 -150,6 Z" fill="#7950D8" opacity="0.6" filter="url(#oumua-glow)"/>
+    <path d="M100,-66 L190,-108 L168,-82 L280,-132 L232,-84 L310,-92 L236,-50 L296,-30 L204,-12 L244,8 L130,30 Z" fill="#7950D8"/>
+    <path d="M116,-52 L196,-88 L180,-66 L250,-96 L216,-60 L266,-56 L210,-32 L240,-18 L180,-4 L128,16 Z" fill="#A77BFF"/>
+    <path d="M-150,6 C-154,-26 -132,-48 -100,-56 L20,-74 C80,-80 130,-70 150,-40 C166,-14 156,20 120,36 L20,62 C-40,74 -100,74 -130,56 C-146,46 -150,28 -150,6 Z" fill="#D4C0FF" stroke="#D4C0FF" stroke-width="14" stroke-linejoin="round"/>
+    <path d="M-150,6 C-154,-26 -132,-48 -100,-56 L20,-74 C80,-80 130,-70 150,-40 C166,-14 156,20 120,36 L20,62 C-40,74 -100,74 -130,56 C-146,46 -150,28 -150,6 Z" fill="url(#oumua-rock)" stroke="#0B0910" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M-10,-58 L70,-68 L120,-56 L60,-40 Z" fill="#5B4E6E" opacity="0.6"/>
+    <path d="M40,10 L110,-8 L130,10 L60,40 Z" fill="#221C2D" opacity="0.6"/>
+    <ellipse cx="-92" cy="-2" rx="17" ry="30" fill="#FBF8FF" filter="url(#oumua-eyeglow)"/>
+    <ellipse cx="-24" cy="-12" rx="17" ry="30" fill="#FBF8FF" filter="url(#oumua-eyeglow)"/>
+    <path d="M-70,28 q8,9 18,-2" stroke="#FBF8FF" stroke-width="6" stroke-linecap="round" fill="none"/>
+  </g>
+</svg>

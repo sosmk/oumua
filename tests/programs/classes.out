@@ -1,0 +1,9 @@
+rect: 6.0
+circle: 3.0
+5.0
+Circle { r: 2.0, label: "big circle" }
+v=42
+Box { value: "typed" }
+3
+true
+false

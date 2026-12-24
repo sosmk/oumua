@@ -1,0 +1,41 @@
+--- Generic classes, bounded generics and higher-order functions.
+class Stack<T> {
+    var items: List<T> = []
+
+    function push(item: T) { self.items.push(item) }
+    function pop() -> T? { return self.items.pop() }
+    function size() -> Integer { return self.items.length() }
+}
+
+interface Scored {
+    function score() -> Integer
+}
+
+class Player implements Scored {
+    let name: String
+    let points: Integer
+    function score() -> Integer { return self.points }
+}
+
+function best<T: Scored>(items: List<T>) -> T? {
+    var top: T? = None
+    for it in items {
+        top = match top {
+            Some(t) => match it.score() > t.score() { true => Some(it), false => Some(t) },
+            None => Some(it),
+        }
+    }
+    return top
+}
+
+let s = Stack<String>()
+s.push("a")
+s.push("b")
+print(s.pop())
+print(s.size())
+
+let players = [Player("ada", 7), Player("lin", 12), Player("sam", 3)]
+match best(players) {
+    Some(p) => print("best: ${p.name}"),
+    None => print("nobody"),
+}

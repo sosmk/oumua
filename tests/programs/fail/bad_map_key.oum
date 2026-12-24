@@ -1,0 +1,4 @@
+class K {
+    let a: Integer
+}
+let m: Map<K, Integer> = {}

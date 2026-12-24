@@ -1,0 +1,13 @@
+Ok(6)
+Err("not positive: -2")
+Err("not a number: x")
+Some(8)
+None
+0
+Ok(10)
+None
+true
+not found
+got 5
+3
+Ok()

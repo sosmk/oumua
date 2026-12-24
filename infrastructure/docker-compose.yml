@@ -1,0 +1,16 @@
+# Local/production-like stack. NOT YET VERIFIED (Docker unavailable where this was written).
+# Usage: cp platform/.env.example platform/.env  (edit it), then: docker compose -f infrastructure/docker-compose.yml up --build
+services:
+  platform:
+    build: { context: .., dockerfile: infrastructure/Dockerfile }
+    env_file: ../platform/.env
+    environment:
+      OUMUA_HOST: 0.0.0.0
+      OUMUA_DB_PATH: /data/oumua.db
+    ports: ["8787:8787"]
+    volumes: ["oumua-data:/data"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    restart: unless-stopped
+volumes:
+  oumua-data: {}
