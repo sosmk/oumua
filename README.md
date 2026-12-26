@@ -22,12 +22,13 @@ async function hold(height: Float) {
 
 ## See it run
 
-Six demos, each a simulated world run by one Oumua program you can change in your browser:
+Seven demos, each a simulated world run by one Oumua program you can change in your browser:
 
 [![A rocket landing, flown by an Oumua program](website/media/rocket.webp)](https://oumua-lang.vercel.app/demos/)
 
 | Demo | Program |
 |---|---|
+| [A living planet](https://oumua-lang.vercel.app/demos/planet/) | [planet.oum](examples/planet.oum) |
 | [Land the rocket](https://oumua-lang.vercel.app/demos/rocket/) | [rocket_landing.oum](examples/rocket_landing.oum) |
 | [A rover that finds its own way](https://oumua-lang.vercel.app/demos/rover/) | [rover.oum](examples/rover.oum) |
 | [Move a satellite](https://oumua-lang.vercel.app/demos/orbit/) | [orbit.oum](examples/orbit.oum) |

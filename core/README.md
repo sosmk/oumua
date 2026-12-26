@@ -12,7 +12,7 @@ The guide is in [docs/site/advanced/core.md](../docs/site/advanced/core.md). `te
 
 ## How it works
 
-- **Memory.** Everything lives in the block you pass to `oumua_open`. It has its own allocator, and a mark and sweep collector that runs when the block fills up. A program that needs more stops with `out of memory`.
+- **Memory.** Everything lives in the block you pass to `oumua_open`. It has its own allocator, and a mark and sweep collector that runs well before the block is full, so long-running programs don't break it into small pieces. A program that needs more stops with `out of memory`.
 - **Code stays put.** The program file isn't copied, so it can stay in flash. A function is unpacked and checked the first time it's called.
 - **Untrusted files.** Every instruction checks what it's given, so a damaged or hostile file ends in an error, not a crash.
 - **Sharing time.** `oumua_step(vm, n)` returns after about `n` loop turns and calls. A single slow library call, such as joining a very long list, finishes first.

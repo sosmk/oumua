@@ -20,12 +20,36 @@ That loop is the heart of every demo. Swap the simulated world for real sensors 
 
 | Demo | What it shows off | Program size | Memory it's given |
 |---|---|---|---|
+| A living planet | Evolution, from a few simple rules | 11.2 KB | 1 MB |
 | Land the rocket | Adapting to whatever happens | 3.8 KB | 32 KB |
 | Rover | Remembering, planning and changing its mind | 3.0 KB | 192 KB |
 | Satellite | Real physics and patience | 2.1 KB | 32 KB |
 | Drone show | Many programs working together | 3.5 KB | 40 KB for each of 48 drones |
 | Learning flyers | A program that improves itself | 3.1 KB | 128 KB |
 | 3D maze | A game engine from scratch | 5.1 KB | 128 KB |
+
+## A living planet
+
+The program starts with nothing. It makes the ground, blows rain across it, grows food where it's warm and wet, and puts 24 simple swimmers in the sea. After that, nobody decides what happens.
+
+1. **The ground** is 18 waves added together, crossing the planet in random directions. The shore is placed so about 60% is sea.
+2. **The rain** follows the wind. Air picks up water over the sea and drops it on land, mostly on mountains, so deserts appear behind them.
+3. **Each creature has five genes**, all numbers: how well it swims, how much it hunts, the warmth it likes, its size and its speed. Every one has a price. Being fast or big costs energy, and a good swimmer is a bad walker.
+4. **Creatures with enough energy have a child.** The child's genes are the parent's, changed a little. Once in a while one changes a lot.
+5. **A child that's too different** from its family starts a new kind, with its own name and colour.
+
+Nothing in the program says that life should walk on land, or hunt. The land has food that no one is eating, so a swimmer whose child can crawl has an advantage. That's enough. We ran 50 planets for 15 minutes of their time. Life walked onto land on all 50, and hunters appeared on 49. Then we ran 20 where children are exactly like their parents. Neither ever happened.
+
+| You change | What it does |
+|---|---|
+| Sun | Moves the ice, and decides who's comfortable |
+| Sea level | Drowns the coast or dries out the sea. The rain changes too |
+| How different children are | At 0, evolution stops |
+| Space rock | Kills what's near it and fills the sky with dust, so little can grow for a while |
+
+If everything dies, the planet stays quiet for a while, and then life starts again.
+
+It's a toy, not a scientific model. Real evolution takes millions of years and has a lot more going on.
 
 ## Land the rocket
 

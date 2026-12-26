@@ -25,7 +25,7 @@ if (World.controls) {
   for (const c of World.controls) {
     const row = document.createElement("div"), label = document.createElement("label"), input = document.createElement("input"), out = document.createElement("span"); row.className = "rk-slide"; label.textContent = c.label; label.htmlFor = input.id = `c-${c.id}`;
     Object.assign(input, { type: "range", min: c.min, max: c.max, step: c.step }); row.append(label, input, out); $("controls").append(row); rows.set(c.id, { input, out });
-    input.oninput = () => { const v = Number(input.value); conditions = { ...conditions, [c.id]: v }; if (![...$("option").options].some((o) => o.value === "own")) $("option").append(new Option("Your own", "own")); $("option").value = "own"; if (running) world.set[c.id] = v; else { world = fresh(); scene.reset(); } showControls(); };
+    input.oninput = () => { const v = Number(input.value); conditions = { ...conditions, [c.id]: v }; if (!c.apart && ![...$("option").options].some((o) => o.value === "own")) $("option").append(new Option("Your own", "own")); if (!c.apart) $("option").value = "own"; if (running || World.live) world.set[c.id] = v; else { world = fresh(); scene.reset(); } showControls(); };
   }
 }
 let machines = [], running = false, world = null, goal = 0, before = 0, printed = 0, heard = 0, pending = "", over = false, runs = 0;
@@ -38,9 +38,9 @@ const stop = () => { running = false; showControls(); machines = []; $("run").te
 function preview() {
   if (!World.preview) return;
   const r = compileSource(editor.value, { file: `${id}.oum`, release: true }); if (!r.ok) return;
-  const vm = core.open(serialize(r.program), { millis: () => world.ms, device: world.machines[0].device }, World.memory); for (let i = 0; i < 40 && vm.step(5000) === "more"; i++);
+  const vm = core.open(serialize(r.program), { millis: () => world.ms, device: world.machines[0].device, random: world.random }, World.memory); for (let i = 0; i < Number(World.preview) * 40 && vm.step(5000) === "more"; i++);
 }
-$("option").onchange = () => { if (World.conditions && $("option").value !== "own") { conditions = World.conditions($("option").value); showControls(); } if (!running) { world = fresh(); scene.reset(); preview(); } else start(); };
+$("option").onchange = () => { if (World.conditions && $("option").value !== "own") { const was = conditions; conditions = World.conditions($("option").value); for (const c of World.controls) if (c.apart) conditions[c.id] = was[c.id]; showControls(); } if (!running) { world = fresh(); scene.reset(); preview(); } else start(); };
 
 function start() {
   $("log").textContent = ""; say(""); printed = heard = 0; pending = ""; over = false; editor.setDiagnostics([]);
@@ -52,7 +52,7 @@ function start() {
     return say("The program has a mistake, so it can't run yet.", "bad");
   }
   const bytes = serialize(r.program); runs++;
-  if (World.conditions && $("option").value === "random") conditions = World.conditions("random"); // a new surprise every time
+  if (World.conditions && $("option").value === "random") { const was = conditions; conditions = World.conditions("random"); for (const c of World.controls) if (c.apart) conditions[c.id] = was[c.id]; } // a new surprise every time
   world = fresh(runs > 1 ? { seed: 1 + Math.floor(Math.random() * 1e6) } : {}); scene.reset(); goal = 0;
   machines = world.machines.map((m) => ({ m, wake: 0, vm: core.open(bytes, { write: print, millis: () => world.ms, device: m.device, random: world.random }, World.memory) }));
   $("fact").textContent = `This program is ${(bytes.length / 1000).toFixed(1)} KB${machines.length > 1 ? `, and ${machines.length} copies of it are running` : ""}, on Oumua Core with ${World.memory / 1024} KB of memory${machines.length > 1 ? " each" : ""}. `;

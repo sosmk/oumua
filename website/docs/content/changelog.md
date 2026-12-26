@@ -2,6 +2,12 @@
 
 ## Next
 
+### Added
+- **A living planet**: a new demo. One program makes the ground, the rain and a few simple swimmers, and evolution does the rest. Follow a creature, raise the sea or throw a space rock.
+
+### Fixed
+- Oumua Core could run out of memory in programs that had been running for a long time, even with plenty of it free.
+
 ### Changed
 - **Land the rocket** adapts. The program reads gravity, air, wind speed and direction, its own weight and engines, and a pad that can move, and changes its plan as it falls. The demo has sliders for all of it, and a button that cuts an engine.
 

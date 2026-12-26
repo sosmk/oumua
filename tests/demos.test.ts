@@ -45,6 +45,16 @@ describe("demos", () => {
   it("the satellite reaches its orbit and holds it in any weather", async () => { const W = await worldOf("orbit"); for (const [option] of W.options) { const w = play(W, "orbit", { option }, 60_000); assert.equal(w.result, 1, option); assert.ok(w.fuel > 10); } });
   it("the flyers learn", async () => { const W = await worldOf("flyers"); for (const seed of [9, 5]) { const w = play(W, "flyers", { seed }, 1500); assert.equal(w.result, 1, `seed ${seed}`); assert.ok(w.scores[0] < 5, "hopeless at first"); } });
   it("the maze can be finished", async () => { const w = play(await worldOf("maze"), "maze", { option: "auto" }, 120); assert.equal(w.result, 1); assert.equal(w.front.filter((c: any) => c.kind === "wall").length, 160); });
+  it("life on the planet leaves the sea and learns to hunt, but only if children can be different", async () => {
+    const W = await worldOf("planet"), said = (w: any, what: RegExp) => w.messages.some((m: any) => what.test(m.text));
+    for (const seed of [300, 301, 302]) { const w = play(W, "planet", { seed }, 600); assert.ok(said(w, /walks on land/), `seed ${seed}: land`); assert.ok(said(w, /eat others/), `seed ${seed}: hunters`); assert.ok(w.kinds.size > 3); }
+    const same = play(W, "planet", { seed: 300, conditions: { ...W.conditions("home"), change: 0 } }, 600); assert.equal(same.kinds.size, 1); assert.ok(!said(same, /land|eat others/)); assert.ok(same.life.size > 20);
+  });
+  it("the planet survives space rocks, floods and a weak sun", async () => {
+    const W = await worldOf("planet"); let next = 60_000, k = 0;
+    const w = play(W, "planet", { seed: 303 }, 900, (w) => { if (w.ms < next) return; next += 60_000; k++; if (k % 3 === 0) w.set.sea = k % 2 ? 0.7 : -0.5; else if (k % 3 === 1) w.set.sun = k % 2 ? 0.6 : 1.2; else w.inbox = `${k * 5}.5 18.2`; });
+    assert.ok(w.ms >= 900_000, "it kept running"); assert.ok(w.messages.some((m: any) => m.text.startsWith("Impact")));
+  });
   it("the drones keep their shape and replace a lost leader", async () => {
     const lost = new Set<number>(); let knocked = 0;
     const w = play(await worldOf("drones"), "drones", { option: "1" }, 50, (w) => { if (w.ms > 20_000 + knocked * 6000 && knocked < 3) { knocked++; lost.add(w.leader); w.knockOut(); } });

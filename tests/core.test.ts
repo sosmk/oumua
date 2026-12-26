@@ -19,7 +19,7 @@ const has = process.platform !== "win32" && spawnSync("cc", ["--version"]).statu
 const cc = (out: string, args: string[]) => execFileSync("cc", ["-std=gnu11", "-O1", "-o", path.join(dir, out), ...args, path.join(core, "oumua.c"), "-lm"], { stdio: "pipe" });
 const bytes = (file: string) => { const r = compileFile(file); assert.ok(r.ok, file); return serialize(r.program!); };
 // These use files, crypto or an AI provider, which Core answers with "not on this device".
-const SKIP = new Set(["fs.oum", "stdlib2.oum", "ai_support_desk.oum", "rocket_landing.oum", "rover.oum", "orbit.oum", "drones.oum", "flyers.oum", "maze.oum"]);
+const SKIP = new Set(["fs.oum", "stdlib2.oum", "ai_support_desk.oum", "rocket_landing.oum", "rover.oum", "orbit.oum", "drones.oum", "flyers.oum", "maze.oum", "planet.oum"]);
 const programs = ["tests/programs", "tests/programs/fail", "examples"].flatMap((d) => fs.readdirSync(path.join(REPO, d)).filter((f) => f.endsWith(".oum") && !SKIP.has(f)).map((f) => path.join(REPO, d, f))).filter((f) => compileFile(f).ok);
 const { loadCore } = await import(pathToFileURL(path.join(core, "web/core.js")).href);
 const web = await loadCore(fs.readFileSync(path.join(core, "web/core.wasm")));
@@ -48,6 +48,19 @@ describe("Oumua Core is safe to put in things", () => {
   it("stops with an error when memory runs out", () => {
     const vm = web.open(serialize(compileSource('var l = [""]\nwhile true { l.push("x".repeat(100)) }').program!), {}, 32 * 1024);
     while (vm.step(1000) === "more"); assert.equal(vm.state, "failed"); assert.match(vm.error, /^out of memory/);
+  });
+  it("still finds room for a long text after running for a long time", async () => {
+    const src = `var kept: List<String> = []
+for i in 0..200 { kept.push("\${i}") }
+var longest = 0
+for i in 0..60000 {
+    if i % 40 == 0 { kept[(i / 40 * 7) % 200] = "kept \${i}" }
+    let gone = [i, i + 1]
+    if i % 5000 == 4999 { longest = "x".repeat(14000 + i % 7).length() }
+}
+print(longest > 0)`;
+    let out = ""; const vm = web.open(serialize(compileSource(src).program!), { write: (t: string) => { out += t; } }, 128 * 1024); while (vm.step(1e6) === "more");
+    assert.equal(vm.state, "done", vm.error); assert.equal(out, "true\n");
   });
   it("survives damaged programs", { skip: has ? false : "needs a C compiler" }, () => {
     try { cc("fuzz", ["-g", "-fsanitize=address,undefined", "-fno-sanitize-recover=undefined", path.join(core, "test/fuzz.c")]); } catch { cc("fuzz", [path.join(core, "test/fuzz.c")]); }

@@ -40,7 +40,7 @@ typedef struct { const char *name; uint8_t argc; Native fn; } NativeDef;
 
 struct oumua_vm {
   oumua_host host;
-  uint8_t *arena; uint32_t arena_size, used, peak, bins[32], binmap;
+  uint8_t *arena; uint32_t arena_size, used, peak, goal, bins[32], binmap;
   Obj *objs, *safe, *gray;          /* objects made since `safe` can't be collected yet */
   jmp_buf jmp;
   char err[OUMUA_ERROR_SIZE]; int errlen, state;
@@ -153,7 +153,10 @@ static void raw_free(VM *vm, void *p) {
   set_size(vm, off, size, 0); bin_add(vm, off);
 }
 
+/* Tidies up well before memory is full. Waiting until then would leave what's still in use scattered everywhere, and a
+ * program that has run for hours could find no gap big enough for one long text. */
 static void *xalloc(VM *vm, size_t n) {
+  if (vm->used + n > vm->goal) { collect(vm); vm->goal = vm->used + (vm->used >> 1) + (vm->arena_size >> 3) + (uint32_t)(n < vm->arena_size ? n : 0); }
   void *p = raw_alloc(vm, n);
   if (!p) { collect(vm); p = raw_alloc(vm, n); }
   if (!p) panic(vm, "out of memory");

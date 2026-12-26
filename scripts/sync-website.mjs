@@ -41,8 +41,8 @@ for (const [i, d] of demos.entries()) {
 </main><script type="module" src="/demos/demo.js"></script></body></html>
 `);
 }
-writeFileSync(join(site, "demos/index.html"), `${head("Demos", "Six programs written in Oumua: a rocket, a rover, a satellite, a drone show, flyers that learn, and a 3D maze. Change the code and run them in your browser.", "/demos/", ["/ds/oumua.css", "/ds/site.css", "/demos/gallery.css"])}<body><header id="shell"></header>
-<main class="gl"><h1>See what Oumua can&nbsp;do</h1><p class="gl-in">Six worlds, each run by one Oumua program. Watch it, change the code beside it and run it again. It all happens in your browser.</p>
+writeFileSync(join(site, "demos/index.html"), `${head("Demos", "Seven programs written in Oumua: a living planet, a rocket, a rover, a satellite, a drone show, flyers that learn, and a 3D maze. Change the code and run them in your browser.", "/demos/", ["/ds/oumua.css", "/ds/site.css", "/demos/gallery.css"])}<body><header id="shell"></header>
+<main class="gl"><h1>See what Oumua can&nbsp;do</h1><p class="gl-in">Seven worlds, each run by one Oumua program. Watch it, change the code beside it and run it again. It all happens in your browser.</p>
 <div class="gl-list">
 ${demos.map((d) => `<a href="/demos/${d.id}/"><img src="/media/demos/${d.id}.webp" width="960" height="640"${d === demos[0] ? "" : ' loading="lazy"'} alt="${esc(d.alt)}"><h2>${esc(d.title)}</h2><p>${esc(d.card)}</p></a>`).join("\n")}
 </div>

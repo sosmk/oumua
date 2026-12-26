@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A living planet | OUMUA</title><meta name="description" content="The program makes the ground, the rain and a few simple swimmers. Nobody tells life what to become.">
+<meta property="og:title" content="A living planet"><meta property="og:description" content="The program makes the ground, the rain and a few simple swimmers. Nobody tells life what to become."><meta property="og:type" content="website"><meta property="og:url" content="https://oumua-lang.vercel.app/demos/planet/"><meta property="og:image" content="https://oumua-lang.vercel.app/ds/brand/og-image-1200x630.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/ds/favicon.svg" type="image/svg+xml"><meta name="theme-color" content="#08070D">
+<link rel="stylesheet" href="/ds/oumua.css"><link rel="stylesheet" href="/studio/studio.css"><link rel="stylesheet" href="/playground/playground.css"><link rel="stylesheet" href="/ds/site.css"><link rel="stylesheet" href="/demos/demo.css"></head>
+<body data-demo="planet"><header id="shell"></header>
+<main class="rk">
+<section class="rk-sky" id="stage" tabindex="-1" aria-labelledby="t"><canvas id="sky" role="img" aria-label="A small planet with green coasts, white clouds and tiny bright creatures living on it"></canvas>
+<div class="rk-top"><h1 id="t">A living planet</h1><p>The program makes the ground, the rain and a few simple swimmers. Nobody tells life what to become.</p></div>
+<dl class="rk-num" id="nums"><div><dt></dt><dd></dd></div><div><dt></dt><dd></dd></div><div><dt></dt><dd></dd></div></dl>
+<div class="rk-pad" id="pad" hidden><button type="button" data-k="left" aria-label="Turn left"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4l7 11H3z"/></svg></button><button type="button" data-k="up" aria-label="Forward"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4l7 11H3z"/></svg></button><button type="button" data-k="down" aria-label="Back"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4l7 11H3z"/></svg></button><button type="button" data-k="right" aria-label="Turn right"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4l7 11H3z"/></svg></button></div>
+<button class="o-btn" id="action" type="button" hidden></button>
+<p class="rk-say" id="say" aria-live="polite"></p></section>
+<section class="rk-code" aria-label="The program"><div class="rk-bar"><label for="option" id="option-label"></label><select class="o-input" id="option"></select><button class="o-btn" id="reset" type="button" disabled>Undo changes</button><button class="o-btn o-btn--primary" id="run" type="button">Run</button></div>
+<div class="rk-controls" id="controls" role="group" aria-label="Conditions" hidden></div>
+<div class="rk-edit" id="editor"></div><div class="rk-log" id="log" tabindex="0" aria-label="Messages"></div>
+<p class="rk-note"><b>Try this:</b> Tap a creature to follow it. Then throw a space rock and see who's left.<br><span id="fact"></span><a href="/docs/#/advanced/demos">How it works</a>, or go to the next one: <a href="/demos/rocket/">Land the rocket</a>.</p></section>
+</main><script type="module" src="/demos/demo.js"></script></body></html>

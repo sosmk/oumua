@@ -1,0 +1,499 @@
+-- A living planet. Nothing here is scripted: this program makes the ground, blows rain across it,
+-- grows food where it's warm and wet, and drops a few simple swimmers in the sea.
+-- Every child is slightly different from its parent, and the ones that find enough food have more
+-- children. That's all it takes. Walking on land, hunting and living on ice aren't written anywhere.
+
+let wide = 72
+let tall = 36
+let most = 280
+let yearLength = 80
+
+var height: List<Float> = []
+var rain: List<Float> = []
+var plants: List<Float> = []
+var heat: List<Float> = []
+--- The first creature standing on each square, or -1. Each creature points to the next one.
+var standing: List<Integer> = []
+
+var sea = 0.0
+var dust = 0.0
+var ticks = 0
+
+function around() -> Float {
+    return math.random() * 2.0 - 1.0
+}
+
+function within(value: Float, low: Float, high: Float) -> Float {
+    if value < low { return low }
+    if value > high { return high }
+    return value
+}
+
+function square(x: Float, y: Float) -> Integer {
+    return y.toInteger() * wide + x.toInteger()
+}
+
+--- How far a row is from the equator, as an angle. Row 0 is the south pole.
+function latitude(y: Float) -> Float {
+    return (y / tall.toFloat() - 0.5) * math.pi
+}
+
+-- The ground, the rain and the seasons
+
+--- Adds up waves that cross the planet in random directions, then picks a shore so most of it is sea.
+function makeGround() {
+    var waves: List<List<Float>> = []
+    for i in 0..18 {
+        let size = 1.6 + i.toFloat() * 0.42
+        waves.push([around() * size, around() * size, around() * size, around() * 3.0, 1.0 / size])
+    }
+    for row in 0..tall {
+        let up = latitude(row.toFloat() + 0.5)
+        for column in 0..wide {
+            let turn = (column.toFloat() + 0.5) / wide.toFloat() * 2.0 * math.pi
+            let x = math.cos(up) * math.cos(turn)
+            let y = math.sin(up)
+            let z = math.cos(up) * math.sin(turn)
+            var sum = 0.0
+            for wave in waves { sum += math.sin(x * wave[0] + y * wave[1] + z * wave[2] + wave[3]) * wave[4] }
+            height.push(sum)
+        }
+    }
+    let ordered = height.sortBy(fn(a, b) => a < b)
+    let shore = ordered[wide * tall * 60 / 100]
+    let top = ordered[wide * tall - 1] - shore
+    height = height.map(fn(h) => within((h - shore) / top, -1.0, 1.0))
+}
+
+--- Wind picks up water over the sea and drops it on land. Mountains take most of it, so there's a desert behind them.
+function blowRain() {
+    for row in 0..tall {
+        var wet = 0.5
+        let near = (latitude(row.toFloat() + 0.5) / math.pi * 2.0).abs()
+        let west = near > 0.33 && near < 0.7
+        for step in 0..wide * 2 {
+            var column = step % wide
+            if west { column = wide - 1 - column }
+            let i = row * wide + column
+            if height[i] < sea {
+                wet += (1.0 - wet) * 0.16
+                rain[i] = wet
+            } else {
+                let falls = wet * (0.06 + (height[i] - sea).max(0.0) * 0.3)
+                wet -= falls
+                rain[i] = within(falls * 9.0, 0.0, 1.0)
+            }
+        }
+    }
+}
+
+--- Each tick looks after a few rows: how warm it is now, and how much food grows.
+function tend(row: Integer, sun: Float) {
+    let season = math.sin(ticks.toFloat() / yearLength.toFloat() * 2.0 * math.pi) * 0.36
+    let light = sun * (1.0 - dust * 0.75)
+    let warm = (math.cos(latitude(row.toFloat() + 0.5) - season) * 1.12 - 0.12) * light
+    var picture: List<Integer> = [row]
+    for i in row * wide..(row + 1) * wide {
+        let up = height[i] - sea
+        var here = warm
+        var good = 0.0
+        if up < 0.0 {
+            good = 0.75 + up * 1.7
+        } else {
+            here -= up * 0.45
+            good = rain[i] * 1.15
+        }
+        heat[i] = here
+        good *= within((here - 0.1) * 3.0, 0.0, 1.0) * within((1.45 - here) * 3.0, 0.0, 1.0)
+        good = within(good, 0.0, 1.0)
+        let now = plants[i]
+        if now < good { plants[i] = now + (good - now) * 0.12 * light } else { plants[i] = now + (good - now) * 0.12 }
+        picture.push((plants[i] * 99.0).toInteger())
+        picture.push((within(here, 0.0, 1.5) * 66.0).toInteger())
+    }
+    device.send("row", picture.join(" "))
+}
+
+-- Life
+
+--- What a creature is born with. Everything is between 0 and 1.
+class Genes {
+    let swims: Float
+    let hunts: Float
+    let likesHeat: Float
+    let size: Float
+    let speed: Float
+
+    function difference(other: Genes) -> Float {
+        return (self.swims - other.swims).abs() + (self.hunts - other.hunts).abs() + (self.likesHeat - other.likesHeat).abs() + (self.size - other.size).abs() + (self.speed - other.speed).abs()
+    }
+
+    --- Good at water or good at land. In between is not very good at either.
+    function atHomeIn(water: Boolean) -> Float {
+        let suits = match water { true => self.swims, false => 1.0 - self.swims }
+        return 0.12 + suits * suits * 0.88
+    }
+}
+
+--- Usually a small change. Once in a while, a big one.
+function changed(gene: Float, amount: Float) -> Float {
+    if math.random() < 0.012 * amount { return math.random() }
+    return within(gene + around() * around() * 0.16 * amount, 0.0, 1.0)
+}
+
+class Kind {
+    let id: Integer
+    let name: String
+    let genes: Genes
+    let color: Float
+    let from: String
+    var alive: Integer
+    var most: Integer
+
+    function describe() -> String {
+        let food = match self.genes.hunts > 0.5 { true => "hunters", false => "plant eaters" }
+        var place = "on land"
+        if self.genes.swims > 0.6 { place = "in the sea" } else if self.genes.swims > 0.4 { place = "on the shore" }
+        var size = ""
+        if self.genes.size > 0.66 { size = "big " } else if self.genes.size < 0.33 { size = "small " }
+        return "${size}${food} ${place}"
+    }
+}
+
+class Creature {
+    let id: Integer
+    let genes: Genes
+    let kind: Kind
+    var x: Float
+    var y: Float
+    var angle: Float
+    var energy: Float
+    var age: Integer
+    var children: Integer
+    var alive: Boolean
+    var next: Integer
+    var doing: String
+}
+
+var kinds: List<Kind> = []
+var life: List<Creature> = []
+var born = 0
+var kindsMade = 0
+var firsts: Set<String> = #{}
+var following = -1
+
+function news(text: String) {
+    device.send("news", text)
+}
+
+--- News that can only happen once on each planet.
+function first(what: String, text: String) {
+    if !firsts.has(what) {
+        firsts.add(what)
+        news(text)
+    }
+}
+
+function newName() -> String {
+    let start = ["Ta", "Vo", "Lu", "Mi", "Ke", "Zo", "Ra", "Ne", "Pi", "Su", "Ori", "Fa", "Bel", "Quo", "Ish"]
+    let middle = ["re", "la", "mu", "ni", "va", "sho", "ko", "di", "be", "tha"]
+    let end = ["mi", "ra", "lo", "x", "na", "ru", "s", "ti", "", "ko"]
+    return start[math.randomInt(0, 14)] + middle[math.randomInt(0, 9)] + end[math.randomInt(0, 9)]
+}
+
+function newKind(genes: Genes, color: Float, from: String) -> Kind {
+    let kind = Kind(kindsMade, newName(), genes, color, from, 0, 0)
+    kindsMade += 1
+    kinds.push(kind)
+    device.send("kind", "${kind.id}|${kind.name}|${kind.describe()}|${color}|${genes.swims}|${genes.hunts}")
+    return kind
+}
+
+--- A child that's too different from its kind joins a closer one, or becomes the first of a new kind.
+function kindFor(genes: Genes, parent: Kind) -> Kind {
+    if genes.difference(parent.genes) < 0.62 { return parent }
+    for kind in kinds {
+        if genes.difference(kind.genes) < 0.4 { return kind }
+    }
+    return newKind(genes, (175.0 + (kindsMade.toFloat() * 0.618) % 1.0 * 275.0) % 360.0, parent.name)
+}
+
+function addCreature(genes: Genes, kind: Kind, x: Float, y: Float, energy: Float) {
+    life.push(Creature(born, genes, kind, x, y, math.random() * 6.28, energy, 0, 0, true, -1, "looking for food"))
+    born += 1
+    kind.alive += 1
+    if kind.alive > kind.most {
+        kind.most = kind.alive
+        if kind.most == 12 && kind.from != "" { news("New kind: the ${kind.name}, ${kind.describe()}") }
+    }
+}
+
+--- The very first life: small swimmers that eat plants.
+function startLife() {
+    var place = 0
+    for i in 0..plants.length() {
+        if height[i] < sea && plants[i] > plants[place] && math.random() < 0.6 { place = i }
+    }
+    let genes = Genes(0.95, 0.05, within(heat[place], 0.2, 0.9), 0.25, 0.35)
+    let kind = newKind(genes, 45.0, "")
+    for _ in 0..24 {
+        let x = ((place % wide).toFloat() + 0.5 + around() * 2.0 + wide.toFloat()) % wide.toFloat()
+        let y = within((place / wide).toFloat() + 0.5 + around(), 1.0, tall.toFloat() - 1.01)
+        addCreature(genes, kind, x, y, 1.0)
+    }
+    news("Something is alive in the sea")
+}
+
+--- Looks at the squares around it and turns towards the best one, or away from something with teeth.
+function lookAround(c: Creature) {
+    let hunter = c.genes.hunts > 0.5
+    let sees = 2 + (c.genes.speed * 1.9).toInteger()
+    let water = height[square(c.x, c.y)] < sea
+    var best = 0.0
+    var goX = 0.0
+    var goY = 0.0
+    var danger = false
+    for dy in -sees..=sees {
+        let y = c.y + dy.toFloat()
+        if y >= 1.0 && y < tall.toFloat() - 1.0 {
+            for dx in -sees..=sees {
+                let x = (c.x + dx.toFloat() + wide.toFloat()) % wide.toFloat()
+                let i = square(x, y)
+                let far = 1.0 + (dx.abs() + dy.abs()).toFloat() * 0.35
+                let home = c.genes.atHomeIn(height[i] < sea)
+                var worth = 0.0
+                if !hunter { worth = plants[i] * home / far }
+                var n = standing[i]
+                while n >= 0 {
+                    let other = life[n]
+                    if other.alive && other.kind.id != c.kind.id {
+                        if hunter && canEat(c, other) { worth += home * 1.2 / far }
+                        if !hunter && far < 2.2 && other.genes.hunts > 0.5 && canEat(other, c) {
+                            danger = true
+                            goX -= dx.toFloat() + 0.01
+                            goY -= dy.toFloat()
+                        }
+                    }
+                    n = other.next
+                }
+                if !danger && worth > best {
+                    best = worth
+                    goX = dx.toFloat()
+                    goY = dy.toFloat()
+                }
+            }
+        }
+    }
+    if danger { c.doing = "running away" } else if hunter && best > 0.0 { c.doing = "chasing food" } else { c.doing = "looking for food" }
+    if best > 0.02 || danger { c.angle = math.atan2(goY, goX) + around() * 0.3 } else { c.angle += around() * 0.5 }
+}
+
+function canEat(hunter: Creature, prey: Creature) -> Boolean {
+    return prey.genes.size < hunter.genes.size + 0.25
+}
+
+function move(c: Creature) {
+    let home = c.genes.atHomeIn(height[square(c.x, c.y)] < sea)
+    var step = (0.08 + c.genes.speed * 0.3) * (0.35 + home * 0.65)
+    if c.doing == "eating" { step *= 0.25 }
+    c.x += math.cos(c.angle) * step / math.cos(latitude(c.y)).max(0.2)
+    c.y += math.sin(c.angle) * step
+    if c.y < 1.0 || c.y > tall.toFloat() - 1.01 {
+        c.y = within(c.y, 1.0, tall.toFloat() - 1.01)
+        c.angle = -c.angle
+    }
+    c.x = (c.x + wide.toFloat()) % wide.toFloat()
+}
+
+function eat(c: Creature) {
+    let i = square(c.x, c.y)
+    let home = c.genes.atHomeIn(height[i] < sea)
+    if c.genes.hunts > 0.5 {
+        var n = standing[i]
+        while n >= 0 {
+            let prey = life[n]
+            if prey.alive && prey.kind.id != c.kind.id && canEat(c, prey) && c.energy < 2.4 {
+                let chance = 0.3 + (c.genes.speed - prey.genes.speed) * 0.5 + c.genes.hunts * 0.15
+                if math.random() < chance * home {
+                    prey.alive = false
+                    prey.kind.alive -= 1
+                    c.energy += (0.35 + prey.energy * 0.6 + prey.genes.size * 0.5) * c.genes.hunts
+                    c.doing = "eating"
+                    return
+                }
+            }
+            n = prey.next
+        }
+    } else if plants[i] > 0.05 && c.energy < 2.5 {
+        let bite = (plants[i] * 0.16).min(0.03 + c.genes.size * 0.06)
+        plants[i] -= bite
+        c.energy += bite * home * (1.0 - c.genes.hunts) * 2.0
+        if plants[i] > 0.25 { c.doing = "eating" }
+    }
+}
+
+--- Being big, fast, or in the wrong weather costs energy. Running out means dying.
+function live(c: Creature, change: Float) {
+    let g = c.genes
+    let i = square(c.x, c.y)
+    let wrong = (heat[i] - g.likesHeat).abs() * 2.4
+    let effort = 0.0085 + g.size * 0.008 + g.speed * g.speed * 0.011
+    c.energy -= effort * (1.0 + wrong * wrong) * match g.hunts > 0.5 { true => 0.55, false => 1.0 }
+    c.age += 1
+    if c.energy <= 0.0 || c.age > 420 + (g.size * 300.0).toInteger() {
+        c.alive = false
+        c.kind.alive -= 1
+        return
+    }
+    if c.energy > 1.7 && c.age > 40 && life.length() < most {
+        c.energy = c.energy * 0.5
+        c.children += 1
+        let child = Genes(changed(g.swims, change), changed(g.hunts, change), changed(g.likesHeat, change), changed(g.size, change), changed(g.speed, change))
+        addCreature(child, kindFor(child, c.kind), c.x, c.y, c.energy * 0.9)
+    }
+}
+
+--- Notices the big moments.
+function watch(c: Creature) {
+    if c.age != 150 { return }
+    let i = square(c.x, c.y)
+    if height[i] > sea && c.genes.swims < 0.5 { first("land", "The ${c.kind.name} left the sea. Life walks on land now") }
+    if c.genes.hunts > 0.5 { first("hunt", "The ${c.kind.name} stopped eating plants. They eat others") }
+    if heat[i] < 0.15 && c.genes.likesHeat < 0.25 { first("ice", "The ${c.kind.name} got used to the cold. They live by the ice now") }
+    if c.genes.size > 0.85 { first("giant", "The ${c.kind.name} have grown into giants") }
+}
+
+--- A rock from space burns what's near it, digs a hole, and fills the sky with dust so little can grow.
+function hit(at: String) {
+    let parts = at.split(" ")
+    let x = parts[0].parseFloat().unwrapOr(0.0)
+    let y = parts[1].parseFloat().unwrapOr(18.0)
+    let before = life.length()
+    for row in 0..tall {
+        let stretch = math.cos(latitude(row.toFloat() + 0.5))
+        for column in 0..wide {
+            var dx = (column.toFloat() + 0.5 - x).abs()
+            if dx > wide.toFloat() / 2.0 { dx = wide.toFloat() - dx }
+            let far = math.sqrt(dx * dx * stretch * stretch + (row.toFloat() + 0.5 - y) * (row.toFloat() + 0.5 - y))
+            let i = row * wide + column
+            if far < 2.6 { height[i] -= (2.6 - far) * 0.12 }
+            if far < 7.0 {
+                plants[i] = 0.0
+                var n = standing[i]
+                while n >= 0 {
+                    if life[n].alive {
+                        life[n].alive = false
+                        life[n].kind.alive -= 1
+                    }
+                    n = life[n].next
+                }
+            }
+        }
+    }
+    dust = 1.0
+    sendGround()
+    let lost = before - life.count(fn(c) => c.alive)
+    news("Impact. ${lost} died at once, and dust is hiding the sun")
+}
+
+-- Telling the screen
+
+function sendGround() {
+    for row in 0..tall {
+        var line: List<Integer> = [row]
+        for i in row * wide..(row + 1) * wide {
+            line.push((height[i] * 500.0).toInteger())
+            line.push((rain[i] * 99.0).toInteger())
+        }
+        device.send("ground", line.join(" "))
+    }
+}
+
+function sendLife() {
+    var lines: List<String> = []
+    for c in life {
+        lines.push("${c.id} ${(c.x * 100.0).toInteger()} ${(c.y * 100.0).toInteger()} ${c.kind.id} ${(c.genes.size * 99.0).toInteger()}")
+        if c.id == following {
+            device.send("about", "${c.kind.name}|${c.kind.describe()}|${c.doing}|${c.age / yearLength}|${c.children}|${(c.energy * 40.0).toInteger()}")
+        }
+    }
+    device.send("life", lines.join(" "))
+}
+
+function tick() {
+    ticks += 1
+    let sun = device.read("sun")
+    if device.read("sea level") != sea {
+        sea = device.read("sea level")
+        blowRain()
+        sendGround()
+    }
+    for i in 0..4 { tend((ticks * 4 + i) % tall, sun) }
+    for i in 0..life.length() {
+        let c = life[i]
+        let here = square(c.x, c.y)
+        c.next = standing[here]
+        standing[here] = i
+    }
+    match device.receive("meteor") {
+        Some(at) => hit(at),
+        None => {},
+    }
+    let squares = life.map(fn(c) => square(c.x, c.y))
+    let change = device.read("change")
+    let count = life.length()
+    for i in 0..count {
+        let c = life[i]
+        if c.alive {
+            if (ticks + c.id) % 3 == 0 { lookAround(c) }
+            move(c)
+            eat(c)
+            live(c, change)
+            watch(c)
+        }
+    }
+    for i in squares { standing[i] = -1 }
+    life = life.filter(fn(c) => c.alive)
+    for kind in kinds {
+        if kind.alive == 0 && kind.most >= 25 { news("The ${kind.name} died out") }
+    }
+    kinds = kinds.filter(fn(k) => k.alive > 0)
+    dust = (dust - 0.004).max(0.0)
+}
+
+async function run() {
+    makeGround()
+    for _ in 0..wide * tall {
+        rain.push(0.0)
+        plants.push(0.0)
+        heat.push(0.0)
+        standing.push(-1)
+    }
+    sea = device.read("sea level")
+    blowRain()
+    sendGround()
+    for _ in 0..25 {
+        for row in 0..tall { tend(row, device.read("sun")) }
+    }
+    await sleep(1500)
+    var quiet = 0
+    startLife()
+    while true {
+        tick()
+        following = device.read("following").toInteger()
+        sendLife()
+        device.write("year", ticks.toFloat() / yearLength.toFloat())
+        device.write("dust", dust)
+        if life.isEmpty() {
+            if quiet == 0 { news("Everything died. The planet is quiet") }
+            quiet += 1
+            if quiet > 200 {
+                quiet = 0
+                startLife()
+            }
+        }
+        await sleep(200)
+    }
+}
+
+await run()
