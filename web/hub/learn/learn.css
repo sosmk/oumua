@@ -27,5 +27,7 @@
 .lc-codebar { display: flex; justify-content: flex-end; margin: -6px 0 14px; }
 .lc-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 32px 0 0; padding-top: 16px; border-top: 1px solid var(--o-border); }
 .lc-pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 24px; }
-@media (max-width: 900px) { .lc-hero, .lc-lesson { grid-template-columns: 1fr; } .lc-side { position: static; max-height: none; } }
+@media (max-width: 900px) { .lc-hero, .lc-lesson { grid-template-columns: minmax(0, 1fr); } .lc-side { position: static; max-height: none; } }
 .lc-side a.lc-back::before { content: none; }
+.md table { display: block; max-width: 100%; overflow-x: auto; }
+@media (max-width: 600px) { .lc-pager { flex-wrap: wrap; } .lc-pager .o-btn { white-space: normal; height: auto; min-height: 46px; padding-block: 10px; max-width: 100%; text-align: left; } .lc-pager > span { display: none; } }

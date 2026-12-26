@@ -24,7 +24,13 @@ export class Label { constructor(public id: number) {} }
 /** A source-level local variable, used for debug info (scopes are bounded by DBG_START/DBG_END markers). */
 export class DebugVar { constructor(public name: string, public slot: number) {} }
 
-export type Operand = number | bigint | string | Label | DebugVar | IRFunction | ClassSym | { kind: number; index: number }[];
+/** What an AI task or agent is given. Tools are named by function number, which is only known once the program is assembled. */
+export class AiSpec {
+  constructor(public spec: Record<string, unknown> & { tools: { fn: IRFunction }[] }) {}
+  json(idOf: (f: IRFunction) => number): string { return JSON.stringify({ ...this.spec, tools: this.spec.tools.map((t) => ({ ...t, fn: idOf(t.fn) })) }); }
+}
+
+export type Operand = AiSpec | number | bigint | string | Label | DebugVar | IRFunction | ClassSym | { kind: number; index: number }[];
 
 export interface IRInstr { op: Op; args: Operand[]; line: number }
 
@@ -187,12 +193,12 @@ export class Lowerer {
       params: d.params.map((p, i) => [p.name, this.desc(sym.params[i])]),
       output: this.desc(sym.aiOutput!),
       tools: cfg.tools.map((t) => ({
-        name: t.name, fn: this.fnFor(t).id, doc: t.decl?.doc ?? "",
+        name: t.name, fn: this.fnFor(t), doc: t.decl?.doc ?? "",
         params: t.paramNames.map((n, i) => [n, this.desc(t.params[i])]),
         output: this.desc(t.ret), approve: cfg.approve.includes(t),
       })),
     };
-    this.emit("CONST", JSON.stringify(spec));
+    this.emit("CONST", new AiSpec(spec));
     if (cfg.instructions) this.expr(cfg.instructions); else this.emit("CONST", "");
     for (let i = 0; i < fn.arity; i++) this.loadLocal(ctx.locals[i]);
     this.emit("NEW_LIST", fn.arity);
@@ -638,6 +644,7 @@ export function irToString(p: IRProgram): string {
     if (a instanceof Label) return `L${a.id}`;
     if (a instanceof DebugVar) return `${a.name}@${a.slot}`;
     if (a instanceof IRFunction) return `@${a.name}`;
+    if (a instanceof AiSpec) return JSON.stringify(a.json((f) => f.id));
     if (typeof a === "bigint") return `${a}i`;
     if (typeof a === "string") return JSON.stringify(a);
     if (Array.isArray(a)) return `[${a.map((c) => (c.kind === 0 ? "local " : "upval ") + c.index).join(", ")}]`;

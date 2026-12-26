@@ -9,7 +9,8 @@ import { format } from "./formatter.js";
 import { NodeHost } from "./host/node.js";
 import { irToString } from "./ir.js";
 import { Manifest, ManifestError, parseManifest, scaffold } from "./project.js";
-import { OumuaPanic } from "./runtime/values.js";
+import { BenchDevice } from "./runtime/bench.js";
+import { formatFloat, OumuaPanic } from "./runtime/values.js";
 import { VM } from "./runtime/vm.js";
 import { runCliDebugger } from "./debug/cli-debugger.js";
 import { formatProfile, profileProgram } from "./debug/profiler.js";
@@ -25,7 +26,7 @@ import { pkgCommand, PKG_COMMANDS, readSecretLine } from "./cli-pkg.js";
 import { cloudCommand, CLOUD_COMMANDS } from "./cli-cloud.js";
 import { PkgError } from "./pkg/manager.js";
 
-export const VERSION = "1.1.0";
+export const VERSION = "1.2.0";
 
 const EXIT = { ok: 0, fail: 1, usage: 2, panic: 101 };
 const color = process.stderr.isTTY && !process.env.NO_COLOR;
@@ -68,6 +69,7 @@ Cloud (uses the same login):
 Run options:
   --deny-fs              Disallow file-system access from the program
   --deny-net             Disallow network access from the program
+  --device[=NAME=N,...]  Pretend to be a device: outputs are printed, inputs have the values you give (or 0)
   --allow-process        Allow process.run (off by default; or [permissions] process = true)
 
 AI options:
@@ -89,7 +91,7 @@ function parseArgs(argv: string[]): Args {
     if (a === "--") { rest = argv.slice(i + 1); break; }
     if (a === "-o") { flags.set("o", argv[++i] ?? ""); continue; }
     if (a.startsWith("--")) {
-      const [k, v] = a.slice(2).split("=", 2);
+      const eq = a.indexOf("="), k = a.slice(2, eq < 0 ? undefined : eq), v = eq < 0 ? undefined : a.slice(eq + 1);
       if (v !== undefined) flags.set(k, v);
       else if (k === "break") { flags.set("break", [flags.get("break"), argv[++i] ?? ""].filter((x) => typeof x === "string" && x).join(",")); }
       else if (k === "emit" || k === "path" || k === "registry" || k === "app" || k === "input" || k === "to" || k === "lines" || k === "memory") flags.set(k, argv[++i] ?? "");
@@ -227,13 +229,19 @@ function printAiReport(vm: VM) {
 
 function hostFor(args: Args, project?: Project, testMode = false): NodeHost {
   const perms = project?.manifest.permissions ?? { fs: true, net: true, process: false };
-  return new NodeHost({
+  const host = new NodeHost({
     ai: aiHostFor(args, project, testMode),
     args: args.rest,
     allowFs: perms.fs && !args.flags.has("deny-fs"),
     allowNet: perms.net && !args.flags.has("deny-net"),
     allowProcess: (perms.process || args.flags.has("allow-process")) && !args.flags.has("deny-process"),
   });
+  const device = args.flags.get("device");
+  if (device) {
+    const inputs = (device === true ? [] : device.split(",")).map((x): [string, number] => { const i = x.lastIndexOf("="), v = Number(x.slice(i + 1)); if (i < 1 || x.slice(i + 1).trim() === "" || !Number.isFinite(v)) throw new UsageError(`--device needs names and numbers, such as --device=temperature=21,distance=5 (got '${x}')`); return [x.slice(0, i).trim(), v]; });
+    host.device = new BenchDevice((e) => { if (e.k === "out") host.write(`[${e.name}] ${formatFloat(e.value)}\n`); else if (e.k === "send") host.write(`[${e.name}] ${e.text}\n`); }, Object.fromEntries(inputs), 0);
+  }
+  return host;
 }
 
 // ---------- commands ----------

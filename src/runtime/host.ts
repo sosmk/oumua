@@ -13,6 +13,13 @@ export interface HostFs {
   mkdir(path: string): void;
 }
 
+export interface HostDevice {
+  read?(name: string): number | undefined;
+  write?(name: string, value: number): boolean;
+  send?(name: string, text: string): boolean;
+  receive?(name: string): string | null | undefined;
+}
+
 export interface HostCrypto {
   sha256(text: string): string;
   hmacSha256(key: string, text: string): string;
@@ -37,6 +44,8 @@ export interface Host {
   ai?: AiHost;
   /** Persistent per-app key-value storage (OUMUA Cloud). Absent => store.* returns Err. */
   store?: { get(key: string): Promise<string | null>; set(key: string, value: string): Promise<void>; delete(key: string): Promise<void>; keys(prefix: string): Promise<string[]> };
+  /** What the program is built into (device.*). Each returns undefined/false when there is nothing with that name; `receive` returns null when nothing has arrived. */
+  device?: HostDevice;
   now(): number;
   monotonic(): number;
   random(): number;
@@ -55,6 +64,7 @@ export class MemoryHost implements Host {
   httpRequest?: Host["httpRequest"];
   ai?: AiHost;
   store?: Host["store"];
+  device?: Host["device"];
   private seed = 42;
 
   constructor(opts: { files?: boolean } = {}) {

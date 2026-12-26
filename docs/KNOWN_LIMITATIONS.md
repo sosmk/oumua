@@ -20,6 +20,7 @@
 * Automatic in-place desktop updates (Studio notifies and links to the downloads page).
 
 ## Technical limits
+* Oumua Core compiles for ARM and RISC-V microcontrollers but has not been run on a physical board. It has no files, network, processes, crypto or AI.
 * SQLite: one API server process; see docs/ARCHITECTURE.md for scaling limits and the migration path.
 * In-memory rate limits, run registry and Cloud instance registry (reset on restart).
 * Per-IP rate limits see the proxy's IP when behind a local reverse proxy.

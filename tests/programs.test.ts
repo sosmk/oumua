@@ -75,7 +75,7 @@ describe("formatter on real programs", () => {
 
 describe("examples", () => {
   const edir = path.join(REPO, "examples");
-  for (const f of fs.readdirSync(edir).filter((x) => x.endsWith(".oum"))) {
+  for (const f of fs.readdirSync(edir).filter((x) => x.endsWith(".oum") && !["rocket_landing", "rover", "orbit", "drones", "flyers", "maze"].includes(x.slice(0, -4)))) { // these need a world to run in: tests/demos.test.ts
     it(`${f} compiles, runs without panicking, and is formatted`, async () => {
       const file = path.join(edir, f);
       const r = compileFile(file);

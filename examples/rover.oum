@@ -1,0 +1,112 @@
+-- A rover on ground nobody has mapped. It has to reach the beacon.
+-- Its scanner sees 5 metres. The program remembers every rock, plans a route,
+-- and plans again whenever a new rock turns up in the way.
+
+let width = device.read("width").toInteger()
+let height = device.read("height").toInteger()
+
+--- Everything the rover has learned. Squares are numbered left to right, top to bottom.
+class Map2D {
+    let rocks: Set<Integer>
+
+    --- Adds what the scanner saw. Returns true if there was something new.
+    function learn() -> Boolean {
+        var fresh = false
+        while true {
+            match device.receive("scanner") {
+                None => { return fresh },
+                Some(text) => {
+                    for word in text.split(" ") {
+                        match word.parseInteger() {
+                            Some(square) => { self.rocks.add(square) },
+                            None => {},
+                        }
+                    }
+                    fresh = true
+                },
+            }
+        }
+    }
+
+    function open(x: Integer, y: Integer) -> Boolean {
+        return x >= 0 && y >= 0 && x < width && y < height && !self.rocks.has(y * width + x)
+    }
+
+    --- The shortest way that might work. Squares it hasn't seen yet count as open.
+    function route(start: Integer, goal: Integer) -> List<Integer> {
+        var cameFrom: Map<Integer, Integer> = { goal: goal }
+        var queue = [goal]
+        var next = 0
+        while next < queue.length() && !cameFrom.has(start) {
+            let square = queue[next]
+            next += 1
+            let x = square % width
+            let y = square / width
+            for step in [[1, 0], [0, -1], [-1, 0], [0, 1]] {
+                let there = (y + step[1]) * width + x + step[0]
+                if self.open(x + step[0], y + step[1]) && !cameFrom.has(there) {
+                    cameFrom[there] = square
+                    queue.push(there)
+                }
+            }
+        }
+        var path: List<Integer> = []
+        if !cameFrom.has(start) { return path }
+        var at = start
+        while at != goal {
+            path.push(at)
+            at = cameFrom[at]
+        }
+        path.push(goal)
+        return path
+    }
+}
+
+function squareAt(x: Float, y: Float) -> Integer {
+    return y.toInteger() * width + x.toInteger()
+}
+
+--- Turns towards a square and drives. Returns true when it's there.
+function driveTo(square: Integer) -> Boolean {
+    let dx = (square % width).toFloat() + 0.5 - device.read("x")
+    let dy = (square / width).toFloat() + 0.5 - device.read("y")
+    if (dx * dx + dy * dy).sqrt() < 0.14 { return true }
+    var turn = math.atan2(dy, dx) * 180.0 / math.pi - device.read("heading")
+    while turn > 180.0 { turn -= 360.0 }
+    while turn < -180.0 { turn += 360.0 }
+    var speed = 1.0
+    if turn.abs() > 18.0 { speed = 0.0 }
+    let steer = (turn * 0.022).min(0.8).max(-0.8)
+    device.write("left wheel", speed * 0.8 - steer)
+    device.write("right wheel", speed * 0.8 + steer)
+    return false
+}
+
+async function explore() {
+    let ground = Map2D(#{})
+    let goal = squareAt(device.read("goal x"), device.read("goal y"))
+    var path: List<Integer> = []
+    var plans = 0
+    while device.read("arrived") == 0.0 {
+        if ground.learn() || path.isEmpty() {
+            if path.isEmpty() || path.any(fn(square) => ground.rocks.has(square)) {
+                path = ground.route(squareAt(device.read("x"), device.read("y")), goal)
+                plans += 1
+                device.send("plan", path.join(" "))
+                if path.isEmpty() {
+                    device.send("radio", "There's no way through")
+                    return
+                }
+            }
+        }
+        if driveTo(path[0]) && path.length() > 1 {
+            path.removeAt(0)
+            device.send("plan", path.join(" "))
+        }
+        await sleep(50)
+    }
+    device.send("radio", "Made it. I changed my plan ${plans - 1} times")
+}
+
+device.send("radio", "Looking for the beacon")
+await explore()

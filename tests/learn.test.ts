@@ -8,13 +8,14 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { compileSource } from "../src/compiler.js";
 import { AiRouter } from "../src/ai/router.js";
+import { BenchDevice } from "../src/runtime/bench.js";
 import { MemoryHost } from "../src/runtime/host.js";
 import { OumuaPanic } from "../src/runtime/values.js";
 import { VM } from "../src/runtime/vm.js";
 import { REPO } from "./helpers.js";
 
 const DIR = path.join(REPO, "learn", "lessons");
-const LEVELS = { beginner: 10, intermediate: 9, advanced: 9 } as const;
+const LEVELS = { beginner: 10, intermediate: 9, advanced: 9, core: 5 } as const;
 const REQUIRED = ["Objectives", "Prerequisites", "Steps", "The complete program", "Expected output", "Common mistakes", "Exercises", "Solutions", "Learn more", "Related tutorials"];
 const files = Object.keys(LEVELS).flatMap((l) => fs.existsSync(path.join(DIR, l)) ? fs.readdirSync(path.join(DIR, l)).filter((f) => f.endsWith(".md")).map((f) => path.join(DIR, l, f)) : []);
 
@@ -22,6 +23,7 @@ async function execute(src: string, fixtures?: Record<string, unknown[]>) {
   const r = compileSource(src, { file: "src/main.oum" });
   if (!r.ok) return { out: "", error: r.diagnostics.map((d) => `${d.span.line}:${d.span.col} ${d.code} ${d.message}`).join("\n") };
   const host = new MemoryHost({});
+  host.device = new BenchDevice(); // the same pretend device the Playground gives you, with every input at 0
   host.ai = new AiRouter({ settings: { models: { default: "mock:lesson" }, pricing: {} }, env: () => undefined, mockFixtures: (fixtures ?? {}) as never, approve: async () => true, audit: () => {} });
   try { await new VM(r.program!, host).run(); } catch (e) { if (e instanceof OumuaPanic) return { out: host.output, error: `panic: ${e.message}` }; throw e; }
   return { out: host.output, error: "" };
@@ -30,7 +32,7 @@ const section = (md: string, name: string) => { const m = new RegExp(`\\n## ${na
 const blocks = (s: string, lang = "oumua") => [...s.matchAll(new RegExp("```" + lang + "\\n([\\s\\S]*?)```", "g"))].map((m) => m[1]);
 
 describe("Learning Center lessons", () => {
-  it("has 10 beginner, 9 intermediate and 9 advanced lessons with unique ids", () => {
+  it("has 10 beginner, 9 intermediate, 9 advanced and 5 Studio and Core lessons with unique ids", () => {
     for (const [level, n] of Object.entries(LEVELS)) assert.equal(files.filter((f) => f.includes(`${path.sep}${level}${path.sep}`)).length, n, level);
     const ids = files.map((f) => path.basename(f, ".md"));
     assert.equal(new Set(ids).size, ids.length);
@@ -95,9 +97,9 @@ describe("Learning Center UI (browser)", { skip: chromium ? false : "Playwright/
   it("lists the paths and lessons, and searches them", async () => {
     await page.goto(`${s.base}/learn/`);
     await page.waitForSelector("[data-testid=lesson-item]");
-    assert.equal(await page.locator("[data-testid=lesson-item]").count(), 28);
+    assert.equal(await page.locator("[data-testid=lesson-item]").count(), 33);
     await page.fill("[data-testid=lesson-search]", "agents");
-    await page.waitForFunction(() => document.querySelectorAll("[data-testid=lesson-item]").length < 28);
+    await page.waitForFunction(() => document.querySelectorAll("[data-testid=lesson-item]").length < 33);
     assert.match(await page.textContent("#lclist"), /AI agents and tools/);
   });
   it("tracks progress in the browser when signed out", async () => {
@@ -107,7 +109,7 @@ describe("Learning Center UI (browser)", { skip: chromium ? false : "Playwright/
     await page.waitForFunction(() => /not completed/.test(document.querySelector("[data-testid=toggle-done]")!.textContent!));
     await page.goto(`${s.base}/learn/`);
     await page.waitForSelector("[data-testid=progress-total]");
-    assert.match(await page.textContent("[data-testid=progress-total]"), /1 of 28/);
+    assert.match(await page.textContent("[data-testid=progress-total]"), /1 of 33/);
     assert.match(await page.textContent("[data-testid=continue]"), /Variables and types/);
   });
   it("opens lesson code in the Playground", async () => {

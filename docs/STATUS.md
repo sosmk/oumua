@@ -49,6 +49,7 @@ Test suite: `npm test` → **530 tests, 530 passed, 0 failed, 0 skipped** (inclu
 | Sandbox isolation (`OUMUA_SANDBOX` namespaces / container) | Complete and verified (not independently reviewed) | tested here with real namespaces and Docker; independent review is a release blocker for anonymous execution |
 | Docker image / compose for the platform | Implemented but not verified | never built here |
 | Setup, run, backup, health, release scripts | Complete and verified | exercised manually in this session |
+| Oumua Core (C engine), native and WebAssembly | Complete and verified | Same output as the main VM on the test programs; damaged-file tests with memory checking. Not yet run on a physical microcontroller |
 | CI workflows (tests, desktop installers) | Implemented but not verified | GitHub Actions files; not run here |
 
 ## End-to-end journeys (v1.0 directive A–L)

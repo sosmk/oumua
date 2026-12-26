@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8"><title>Oumua Core in a web page</title>
+<p>Temperature: <input id="t" type="range" min="0" max="40" value="15"> <span id="n"></span></p><p>Heater: <b id="h"></b></p>
+<script type="module">
+// thermostat.oum decides. This page is only its thermometer and its heater.
+import { loadCore } from "./core.js";
+const get = async (f) => new Uint8Array(await (await fetch(f)).arrayBuffer()), $ = (i) => document.getElementById(i);
+const core = await loadCore(await get("core.wasm"));
+const vm = core.open(await get("thermostat.oumb"), { device: {
+  read: (name) => (name === "temperature" ? Number($("t").value) : undefined),
+  write: (name, value) => { if (name !== "heater") return false; $("h").textContent = value > 0 ? "on" : "off"; return true; },
+} });
+setInterval(() => { $("n").textContent = `${$("t").value} °C`; vm.step(1000); }, 50);
+</script>

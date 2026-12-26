@@ -462,6 +462,19 @@ namespace process {
     native function cwd() -> String
 }
 
+--- Talks to whatever this program is built into: a robot, a game, a chip or a simulation.
+--- The thing running the program decides which names exist. Using a name it doesn't have is a panic.
+namespace device {
+    --- Reads a number, such as a sensor. device.read("altitude")
+    native function read(name: String) -> Float
+    --- Sets a number, such as a motor or a light. device.write("engine", 0.7)
+    native function write(name: String, value: Float)
+    --- Sends text, such as over a radio or a cable.
+    native function send(name: String, text: String)
+    --- Takes the next text that has arrived, or None when nothing has.
+    native function receive(name: String) -> String?
+}
+
 namespace env {
     native function args() -> List<String>
     native function get(name: String) -> String?

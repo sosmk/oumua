@@ -1,0 +1,200 @@
+-- A 3D maze, drawn from nothing. The screen only knows how to draw one thin column at a time.
+-- For each column, the program sends out a ray, finds the wall it hits, and works out how tall
+-- that wall should look. Close walls are tall and bright, far ones are short and dark.
+-- Change the map! # is a wall, * is a crystal, and @ is where you start.
+
+let map = [
+    "###############",
+    "#@..#.....#..*#",
+    "###.#.###.#.###",
+    "#...#.#*#.#...#",
+    "#.###.#.#.###.#",
+    "#.....#.......#",
+    "#.#####.#####.#",
+    "#.#*....#...#.#",
+    "#.#####.#.#.#.#",
+    "#.....#.#.#...#",
+    "#####.#.#.###.#",
+    "#*....#...#*..#",
+    "###############",
+]
+let grid: List<List<String>> = map.map(fn(row) => row.chars())
+let columns = device.read("columns").toInteger()
+
+function open(x: Integer, y: Integer) -> Boolean {
+    return grid[y][x] != "#"
+}
+
+class Crystal {
+    let x: Float
+    let y: Float
+    var taken: Boolean
+}
+
+--- Where a ray stopped: how far it went, which side of the wall it hit, and how far along that side.
+class Hit {
+    let distance: Float
+    let sideways: Boolean
+    let along: Float
+}
+
+--- Steps from square to square until it reaches a wall.
+function castRay(x: Float, y: Float, dx: Float, dy: Float) -> Hit {
+    var squareX = x.toInteger()
+    var squareY = y.toInteger()
+    let perX = (1.0 / dx).abs()
+    let perY = (1.0 / dy).abs()
+    var stepX = 1
+    var stepY = 1
+    var nextX = (squareX.toFloat() + 1.0 - x) * perX
+    var nextY = (squareY.toFloat() + 1.0 - y) * perY
+    if dx < 0.0 {
+        stepX = -1
+        nextX = (x - squareX.toFloat()) * perX
+    }
+    if dy < 0.0 {
+        stepY = -1
+        nextY = (y - squareY.toFloat()) * perY
+    }
+    while true {
+        if nextX < nextY {
+            squareX += stepX
+            if !open(squareX, squareY) { return Hit(nextX, true, (y + dy * nextX) % 1.0) }
+            nextX += perX
+        } else {
+            squareY += stepY
+            if !open(squareX, squareY) { return Hit(nextY, false, (x + dx * nextY) % 1.0) }
+            nextY += perY
+        }
+    }
+}
+
+class Player {
+    var x: Float
+    var y: Float
+    var angle: Float
+    let crystals: List<Crystal>
+    var found: Integer
+
+    --- Walls stop you, but you can slide along them.
+    function move(walk: Float, turn: Float) {
+        self.angle += turn * 0.075
+        let dx = math.cos(self.angle) * walk * 0.085
+        let dy = math.sin(self.angle) * walk * 0.085
+        let edgeX = match dx > 0.0 { true => 0.22, false => -0.22 }
+        let edgeY = match dy > 0.0 { true => 0.22, false => -0.22 }
+        if open((self.x + dx + edgeX).toInteger(), self.y.toInteger()) { self.x += dx }
+        if open(self.x.toInteger(), (self.y + dy + edgeY).toInteger()) { self.y += dy }
+        for crystal in self.crystals {
+            if !crystal.taken && (crystal.x - self.x).abs() + (crystal.y - self.y).abs() < 0.55 {
+                crystal.taken = true
+                self.found += 1
+                device.write("collected", self.found.toFloat())
+                device.send("radio", "${self.crystals.length() - self.found} to go")
+            }
+        }
+    }
+
+    function draw(seconds: Float) {
+        var depth: List<Float> = []
+        for column in 0..columns {
+            let across = (column.toFloat() + 0.5) / columns.toFloat() * 2.0 - 1.0
+            let dx = math.cos(self.angle) - math.sin(self.angle) * across * 0.72
+            let dy = math.sin(self.angle) + math.cos(self.angle) * across * 0.72
+            let hit = castRay(self.x, self.y, dx, dy)
+            depth.push(hit.distance)
+            var light = 1.0 / (1.0 + hit.distance * hit.distance * 0.07)
+            if hit.sideways { light *= 0.72 }
+            if hit.along < 0.03 || hit.along > 0.97 { light *= 0.55 }
+            device.write("column", column.toFloat())
+            device.write("size", 1.0 / hit.distance.max(0.05))
+            device.write("color", 262.0 + hit.distance * 2.0)
+            device.write("light", light)
+            device.write("wall", 1.0)
+        }
+        for crystal in self.crystals.filter(fn(c) => !c.taken) { self.drawCrystal(crystal, depth, seconds) }
+        device.write("show", 1.0)
+    }
+
+    --- A crystal is drawn in columns too, and only where no wall is in front of it.
+    function drawCrystal(crystal: Crystal, depth: List<Float>, seconds: Float) {
+        let dx = crystal.x - self.x
+        let dy = crystal.y - self.y
+        let ahead = dx * math.cos(self.angle) + dy * math.sin(self.angle)
+        if ahead < 0.2 { return }
+        let side = (dy * math.cos(self.angle) - dx * math.sin(self.angle)) / ahead / 0.72
+        let middle = (side + 1.0) / 2.0 * columns.toFloat()
+        let wide = columns.toFloat() * 0.13 / ahead * (0.75 + math.sin(seconds * 2.5).abs() * 0.25)
+        for column in (middle - wide).max(0.0).toInteger()..(middle + wide).min(columns.toFloat()).max(0.0).toInteger() {
+            if depth[column] > ahead {
+                let edge = 1.0 - ((column.toFloat() + 0.5 - middle) / wide).abs()
+                device.write("column", column.toFloat())
+                device.write("size", (edge * 0.42 / ahead).max(0.0))
+                device.write("color", 158.0)
+                device.write("light", (0.55 + edge * 0.45) / (1.0 + ahead * 0.12))
+                device.write("crystal", 1.0)
+            }
+        }
+    }
+
+    --- Finds the way to the nearest crystal and takes one step. Used when it plays by itself.
+    function goByItself() {
+        let start = self.y.toInteger() * 100 + self.x.toInteger()
+        var cameFrom: Map<Integer, Integer> = {}
+        var queue: List<Integer> = []
+        for crystal in self.crystals.filter(fn(c) => !c.taken) {
+            let square = crystal.y.toInteger() * 100 + crystal.x.toInteger()
+            cameFrom[square] = square
+            queue.push(square)
+        }
+        var next = 0
+        while next < queue.length() && !cameFrom.has(start) {
+            let square = queue[next]
+            next += 1
+            for step in [1, -1, 100, -100] {
+                let there = square + step
+                if !cameFrom.has(there) && open(there % 100, there / 100) {
+                    cameFrom[there] = square
+                    queue.push(there)
+                }
+            }
+        }
+        let to = cameFrom.getOr(start, start)
+        let wanted = math.atan2((to / 100).toFloat() + 0.5 - self.y, (to % 100).toFloat() + 0.5 - self.x)
+        var turn = (wanted - self.angle) % (2.0 * math.pi)
+        if turn > math.pi { turn -= 2.0 * math.pi }
+        if turn < -math.pi { turn += 2.0 * math.pi }
+        self.move(match turn.abs() < 0.35 { true => 0.75, false => 0.0 }, (turn * 6.0).min(0.8).max(-0.8))
+    }
+}
+
+function start() -> Player {
+    let player = Player(1.5, 1.5, 0.15, [], 0)
+    for y in 0..grid.length() {
+        for x in 0..grid[y].length() {
+            let middle = [x.toFloat() + 0.5, y.toFloat() + 0.5]
+            if grid[y][x] == "*" { player.crystals.push(Crystal(middle[0], middle[1], false)) }
+            if grid[y][x] == "@" {
+                player.x = middle[0]
+                player.y = middle[1]
+            }
+        }
+    }
+    device.write("crystals", player.crystals.length().toFloat())
+    return player
+}
+
+async function play() {
+    let player = start()
+    let alone = device.read("play by itself") > 0.0
+    device.send("radio", "Find the ${player.crystals.length()} crystals")
+    while player.found < player.crystals.length() {
+        if alone { player.goByItself() } else { player.move(device.read("walk"), device.read("turn")) }
+        player.draw(time.monotonic() / 1000.0)
+        await sleep(33)
+    }
+    device.send("radio", "You found them all")
+    device.write("won", 1.0)
+}
+
+await play()

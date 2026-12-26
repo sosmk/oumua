@@ -1,0 +1,64 @@
+-- A satellite is 600 km up and needs to be at 2,400 km.
+-- You can't just point up and push: in orbit, going faster is what takes you higher.
+-- So the program pushes forward, waits half an orbit, pushes again, then holds its place.
+
+let pull = device.read("planet pull")
+let radius = device.read("planet radius")
+let target = radius + device.read("target")
+
+function height() -> Float {
+    return radius + device.read("height")
+}
+
+--- The speed that belongs to an orbit, when you're this far from the planet's centre.
+--- `size` is the average of the orbit's lowest and highest points.
+function orbitSpeed(distance: Float, size: Float) -> Float {
+    return (pull * (2.0 / distance - 1.0 / size)).sqrt()
+}
+
+function engines(along: Float, out: Float) {
+    device.write("push along", along)
+    device.write("push out", out)
+}
+
+--- Small pushes are ignored, to save fuel.
+function gentle(push: Float) -> Float {
+    if push.abs() < 0.02 { return 0.0 }
+    return push
+}
+
+async function pushUntil(speed: Float) {
+    while device.read("speed") < speed && device.read("fuel") > 0.0 {
+        engines(((speed - device.read("speed")) * 40.0).min(1.0) + 0.05, 0.0)
+        await sleep(1000)
+    }
+    engines(0.0, 0.0)
+}
+
+async function climb() {
+    let start = height()
+    device.send("radio", "First push. Stretching the orbit up to the new height")
+    await pushUntil(orbitSpeed(start, (start + target) / 2.0))
+    device.send("radio", "Engines off. Coasting up")
+    await sleep(600000)
+    while device.read("climb") > 0.02 { await sleep(1000) }
+    device.send("radio", "At the top. Second push, to stay up here")
+    await pushUntil(orbitSpeed(target, target))
+}
+
+async function hold() {
+    device.send("radio", "Holding at ${(height() - radius).round().toInteger()} km")
+    while device.read("holding") == 0.0 {
+        let distance = height()
+        let tooHigh = distance - target
+        let along = orbitSpeed(distance, target) - device.read("speed")
+        let out = -device.read("climb") * 8.0 - tooHigh * 0.02
+        engines(gentle(along * 12.0), gentle(out))
+        await sleep(5000)
+    }
+}
+
+await climb()
+await hold()
+engines(0.0, 0.0)
+device.send("radio", "Steady for 90 minutes with ${device.read("fuel").round().toInteger()}% fuel left")

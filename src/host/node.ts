@@ -18,6 +18,7 @@ export class NodeHost implements Host {
   httpRequest?: Host["httpRequest"];
   runProcess?: Host["runProcess"];
   ai?: Host["ai"];
+  device?: Host["device"];
   crypto: Host["crypto"] = {
     sha256: (t) => nodeCrypto.createHash("sha256").update(t, "utf8").digest("hex"),
     hmacSha256: (k, t) => nodeCrypto.createHmac("sha256", k).update(t, "utf8").digest("hex"),

@@ -106,7 +106,7 @@ describe("oumua CLI", () => {
     assert.equal(r.code, 2);
     assert.match(r.err, /no oumua.toml/);
     assert.equal(oumua(["bogus"], empty).code, 2);
-    assert.match(oumua(["version"]).out, /oumua 1\.1\.0/);
+    assert.match(oumua(["version"]).out, /oumua 1\.2\.0/);
   });
 
   it("debug runs an interactive session from piped commands", () => {

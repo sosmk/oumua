@@ -1,0 +1,58 @@
+-- A rocket is falling at 90 metres a second, off course, in the wind.
+-- This program is its brain. It reads the sensors, thinks, and moves the controls 20 times a second.
+-- Watch it fly, and change anything you like, at https://oumua-lang.vercel.app/demos/rocket/
+
+let gravity = 9.81
+let braking = 5.5 -- how hard we plan to brake, in metres per second, per second
+
+function limit(value: Float, most: Float) -> Float {
+    return value.min(most).max(-most)
+}
+
+--- The fastest we can fall at this height and still stop in time.
+--- Close to the ground, wait until we're above the landing pad.
+function safeSpeed(altitude: Float, offset: Float) -> Float {
+    if altitude < 30.0 && offset.abs() > 8.0 { return (altitude - 15.0) * 0.4 }
+    return (2.0 * braking * altitude).sqrt().min(1.5 + altitude * 0.5)
+}
+
+--- How fast to move sideways: quickly from far away, gently when we're near.
+function sidewaysSpeed(offset: Float) -> Float {
+    let speed = (offset.abs() * 0.3).min((offset.abs() * 5.0).sqrt())
+    if offset > 0.0 { return -speed }
+    return speed
+}
+
+async function fly() {
+    var burning = false
+    while device.read("landed") == 0.0 {
+        let altitude = device.read("altitude")
+        let offset = device.read("offset")
+
+        -- Up and down: fall for as long as it's safe, then brake. The rocket gets lighter as it burns fuel.
+        let tooFast = -device.read("speed") - safeSpeed(altitude, offset)
+        let hover = gravity * (26.0 + device.read("fuel") * 0.16) / 1000.0
+        if tooFast > 0.0 && !burning {
+            burning = true
+            device.send("radio", "Landing burn at ${altitude.round().toInteger()} m")
+        }
+        if burning {
+            device.write("engine", hover + tooFast * 0.12)
+        }
+
+        -- Left and right: lean towards the landing pad, and stand up straight for the touchdown.
+        let lean = limit((sidewaysSpeed(offset) - device.read("drift")) * 4.0, (altitude * 0.6 + 4.0).min(22.0))
+        device.write("steer", (lean - device.read("tilt")) * 0.12 - device.read("spin") * 0.08)
+
+        await sleep(50)
+    }
+}
+
+device.send("radio", "Oumua has control")
+await fly()
+
+let miss = (device.read("offset").abs() * 10.0).round() / 10.0
+match device.read("landed") > 0.0 {
+    true => device.send("radio", "Touchdown, ${miss} m from the centre"),
+    false => device.send("radio", "We lost it. Change the program and try again"),
+}

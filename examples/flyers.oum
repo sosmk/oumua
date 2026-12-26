@@ -1,0 +1,101 @@
+-- 40 little space rocks have to fly through gaps, and nobody tells them how.
+-- Each one has a tiny brain full of random numbers, so at first they're hopeless.
+-- After every round the program keeps the best brains, mixes them and changes them a little.
+
+let count = device.read("count").toInteger()
+let senses = 4
+let middle = 5
+
+function around() -> Float {
+    return math.random() * 2.0 - 1.0
+}
+
+--- Squeezes any number to between -1 and 1.
+function squeeze(x: Float) -> Float {
+    return x / (1.0 + x.abs())
+}
+
+--- A small neural network: four senses in, one answer out.
+class Brain {
+    let weights: List<Float>
+    var score: Float
+
+    function wantsToFlap(inputs: List<Float>) -> Boolean {
+        var answer = 0.0
+        var w = 0
+        for _ in 0..middle {
+            var sum = self.weights[w]
+            w += 1
+            for value in inputs {
+                sum += value * self.weights[w]
+                w += 1
+            }
+            answer += squeeze(sum) * self.weights[w]
+            w += 1
+        }
+        return answer > 0.0
+    }
+
+    --- A child gets each number from one parent or the other, and a few change by chance.
+    function mixedWith(other: Brain) -> Brain {
+        var child: List<Float> = []
+        for i in 0..self.weights.length() {
+            var weight = self.weights[i]
+            if math.random() < 0.5 { weight = other.weights[i] }
+            if math.random() < 0.12 { weight += around() * 0.8 }
+            child.push(weight)
+        }
+        return Brain(child, 0.0)
+    }
+}
+
+function newBrain() -> Brain {
+    var weights: List<Float> = []
+    for _ in 0..middle * (senses + 2) { weights.push(around()) }
+    return Brain(weights, 0.0)
+}
+
+--- The next round: the five best stay as they are, and the rest are their children.
+function nextRound(brains: List<Brain>) -> List<Brain> {
+    let ranked = brains.sortBy(fn(a, b) => a.score > b.score)
+    let best = ranked.take(5)
+    var next = best.slice(0, best.length())
+    while next.length() < count - 4 {
+        let a = best[math.randomInt(0, best.length() - 1)]
+        let b = ranked[math.randomInt(0, 11)]
+        next.push(a.mixedWith(b))
+    }
+    while next.length() < count { next.push(newBrain()) }
+    return next
+}
+
+async function learn() {
+    var brains: List<Brain> = []
+    for _ in 0..count { brains.push(newBrain()) }
+    var record = 0.0
+    while true {
+        while device.read("flying") > 0.0 {
+            let distance = device.read("gap distance")
+            let gap = device.read("gap height")
+            for i in 0..count {
+                if device.read("flying ${i}") > 0.0 {
+                    let height = device.read("height ${i}")
+                    let inputs = [height / 10.0 - 1.0, device.read("climb ${i}") / 8.0, distance / 12.0, gap / 10.0 - 1.0]
+                    if brains[i].wantsToFlap(inputs) { device.write("flap ${i}", 1.0) }
+                }
+            }
+            await sleep(60)
+        }
+        for i in 0..count { brains[i].score = device.read("score ${i}") }
+        brains = nextRound(brains)
+        device.send("brain", brains[0].weights.join(" "))
+        if brains[0].score > record + 24.0 {
+            record = brains[0].score
+            device.send("radio", "New record: ${record.round().toInteger()} metres")
+        }
+        device.send("new round", "")
+        await sleep(400)
+    }
+}
+
+await learn()

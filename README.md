@@ -1,12 +1,47 @@
 # OUMUA
 
-**A typed programming language with AI built in.** AI answers come back as real types, and agents ask before they use any tool you mark.
+**One language for anything you can build.** Oumua is a typed programming language that's easy to read, has AI built in, and is small enough to put inside other things.
 
-[Try it in your browser](https://oumua-lang.vercel.app/playground/) | [Download Studio](https://oumua-lang.vercel.app/#download) | [Lessons](https://oumua-lang.vercel.app/learn/) | [Docs](https://oumua-lang.vercel.app/docs/)
+[Try it in your browser](https://oumua-lang.vercel.app/playground/) | [Demos](https://oumua-lang.vercel.app/demos/) | [Download Studio](https://oumua-lang.vercel.app/#download) | [Download Core](https://oumua-lang.vercel.app/core/) | [Lessons](https://oumua-lang.vercel.app/learn/) | [Docs](https://oumua-lang.vercel.app/docs/)
 
 ![Oumua Studio running an AI agent that wants to give a refund, with Allow and Deny buttons in the output](website/media/studio.webp)
 
 ## What it looks like
+
+This is part of the program that [lands a simulated rocket](https://oumua-lang.vercel.app/demos/rocket/). You can fly it and change it in your browser:
+
+```oumua
+async function hold(height: Float) {
+    while device.read("landed") == 0.0 {
+        let tooLow = height - device.read("altitude")
+        device.write("engine", 0.36 + tooLow * 0.02 - device.read("speed") * 0.05)
+        await sleep(50)
+    }
+}
+```
+
+## See it run
+
+Six demos, each a simulated world run by one Oumua program you can change in your browser:
+
+[![A rocket landing, flown by an Oumua program](website/media/rocket.webp)](https://oumua-lang.vercel.app/demos/)
+
+| Demo | Program |
+|---|---|
+| [Land the rocket](https://oumua-lang.vercel.app/demos/rocket/) | [rocket_landing.oum](examples/rocket_landing.oum) |
+| [A rover that finds its own way](https://oumua-lang.vercel.app/demos/rover/) | [rover.oum](examples/rover.oum) |
+| [Move a satellite](https://oumua-lang.vercel.app/demos/orbit/) | [orbit.oum](examples/orbit.oum) |
+| [48 drones, 48 programs](https://oumua-lang.vercel.app/demos/drones/) | [drones.oum](examples/drones.oum) |
+| [Flyers that teach themselves](https://oumua-lang.vercel.app/demos/flyers/) | [flyers.oum](examples/flyers.oum) |
+| [A 3D maze from nothing](https://oumua-lang.vercel.app/demos/maze/) | [maze.oum](examples/maze.oum) |
+
+[How the demos work](docs/site/advanced/demos.md)
+
+## Put it in anything
+
+[Oumua Core](core/) is a small engine in C that runs finished Oumua programs inside games, apps, web pages, robots and microcontrollers. The whole rocket program is 2.1 KB and flies in 8 KB of memory. Core is new, and it hasn't been run on a physical board yet. [Download it](https://oumua-lang.vercel.app/core/) or [read how to use it](docs/site/advanced/core.md).
+
+## AI that has to ask first
 
 Say you want a `Ticket`. You get a `Ticket`, or an error you have to handle:
 
@@ -64,7 +99,7 @@ It prints `Hello, World`. To type `oumua` instead of `npm run oumua --` on macOS
 export PATH="$PWD/bin:$PATH"
 ```
 
-> **Status: v1.1.0, early.** The language, compiler, command line, Studio, Playground, and website accounts are ready to try. Connect AI has had little testing with real models. The Marketplace and Cloud hosting are in this repo but not open yet; they still need an independent security review. See [known limitations](docs/KNOWN_LIMITATIONS.md) and [exact status](docs/STATUS.md).
+> **Status: v1.2.0, early.** The language, compiler, command line, Studio, Playground, and website accounts are ready to try. Connect AI has had little testing with real models. The Marketplace and Cloud hosting are in this repo but not open yet; they still need an independent security review. See [known limitations](docs/KNOWN_LIMITATIONS.md) and [exact status](docs/STATUS.md).
 
 ## Using a real model from the command line
 

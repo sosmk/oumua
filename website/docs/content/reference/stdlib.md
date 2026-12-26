@@ -204,6 +204,13 @@ Generated from `src/std/prelude.oum`. Members marked *native* are implemented by
 - `run(program: String, args: List<String>, timeoutMs: Integer) -> Task<Result<ProcessResult, String>>` *native* — Fails with Err if the program cannot start or exceeds timeoutMs.
 - `cwd() -> String` *native* — Current working directory. Requires the `fs.read` permission.
 
+## namespace device
+
+- `read(name: String) -> Float` *native* — Reads a number, such as a sensor. device.read("altitude")
+- `write(name: String, value: Float)` *native* — Sets a number, such as a motor or a light. device.write("engine", 0.7)
+- `send(name: String, text: String)` *native* — Sends text, such as over a radio or a cable.
+- `receive(name: String) -> String?` *native* — Takes the next text that has arrived, or None when nothing has.
+
 ## namespace env
 
 - `args() -> List<String>` *native*

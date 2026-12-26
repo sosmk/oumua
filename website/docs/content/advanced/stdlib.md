@@ -14,6 +14,7 @@ The standard library is available in every file without imports. Most of it is w
 | `http` | `get`, `post` (need the `net` permission) |
 | `fs` | `readFile`, `writeFile`, `appendFile`, `exists`, `listDir`, `mkdir`, `remove` (need `fs` permissions) |
 | `env` | `args`, `get` |
+| `device` | `read`, `write`, `send`, `receive` (see [Put Oumua in anything](#/advanced/core)) |
 | `process` | `run`, `cwd` (`process.run` needs the `process` permission) |
 | `log` | `debug`, `info`, `warn`, `error` to standard error (level from `OUMUA_LOG`) |
 | `crypto` | `sha256`, `hmacSha256`, `randomHex`, `uuid`, `constantTimeEquals` |

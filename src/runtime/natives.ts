@@ -119,8 +119,15 @@ export function buildNatives(vm: VM): Map<string, NativeFn> {
   });
   def("String.toString", ([s]) => s);
 
-  def("String.padStart", ([s, w, f]) => { if (!str(f)) throw new OumuaPanic("padStart fill must not be empty"); return str(s).padStart(Number(int(w)), str(f)); });
-  def("String.padEnd", ([s, w, f]) => { if (!str(f)) throw new OumuaPanic("padEnd fill must not be empty"); return str(s).padEnd(Number(int(w)), str(f)); });
+  // Counts characters the way length() does, so an emoji is one character wide.
+  const padding = (s: string, w: bigint, f: string, name: string): string => {
+    if (!f) throw new OumuaPanic(`${name} fill must not be empty`);
+    const n = Number(w) - [...s].length, fill = [...f];
+    if (n > 1 << 24) throw new OumuaPanic(`${name} result too large`);
+    return n <= 0 ? "" : fill.length === 1 ? f.repeat(n) : Array.from({ length: n }, (_, i) => fill[i % fill.length]).join("");
+  };
+  def("String.padStart", ([s, w, f]) => padding(str(s), int(w), str(f), "padStart") + str(s));
+  def("String.padEnd", ([s, w, f]) => str(s) + padding(str(s), int(w), str(f), "padEnd"));
   def("String.trimStart", ([s]) => str(s).trimStart());
   def("String.trimEnd", ([s]) => str(s).trimEnd());
   def("String.count", ([s, p]) => (str(p) === "" ? 0n : BigInt(str(s).split(str(p)).length - 1)));
@@ -198,6 +205,11 @@ export function buildNatives(vm: VM): Map<string, NativeFn> {
   def("time.now", () => BigInt(Math.floor(host.now())));
   def("time.monotonic", () => host.monotonic());
   def("env.args", () => [...host.args]);
+  const noPort = (kind: string, name: string): never => { throw new OumuaPanic(`this device has no ${kind} called '${name}'`); };
+  def("device.read", ([n]) => { const v = host.device?.read?.(str(n)); return v === undefined ? noPort("input", str(n)) : Number(v); });
+  def("device.write", ([n, v]) => { if (!host.device?.write?.(str(n), flt(v))) noPort("output", str(n)); return null; });
+  def("device.send", ([n, t]) => { if (!host.device?.send?.(str(n), str(t))) noPort("channel", str(n)); return null; });
+  def("device.receive", ([n]) => { const v = host.device?.receive?.(str(n)); return v === undefined ? noPort("channel", str(n)) : opt(v ?? undefined); });
   def("env.get", ([n]) => { vm.requireCap("env"); return opt(host.env(str(n))); });
   def("json.stringify", ([v]) => JSON.stringify(toJson(v)));
   def("json.stringifyPretty", ([v]) => JSON.stringify(toJson(v), null, 2));
@@ -214,6 +226,7 @@ export function buildNatives(vm: VM): Map<string, NativeFn> {
   def("time.parseIso", ([t]) => {
     const s = str(t).trim();
     if (!/^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/.test(s)) return NONE;
+    if (Number(s.slice(8, 10)) > new Date(Date.UTC(2000 + (Number(s.slice(0, 4)) % 400), Number(s.slice(5, 7)), 0)).getUTCDate()) return NONE; // e.g. 30 February
     const ms = Date.parse(s.length === 10 ? s + "T00:00:00Z" : s);
     return Number.isNaN(ms) ? NONE : new OSome(BigInt(ms));
   });

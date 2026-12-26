@@ -6,6 +6,22 @@ export const examples = [
   "code": "let name: String = \"OUMUA\"\nlet version: Float = 1.0\n\nfunction greet(name: String) -> String {\n    return \"Hello, \" + name\n}\n\nprint(greet(\"World\"))\nprint(\"${name} v${version}\")\n",
   "fixtures": {}
  },
+  { id: "thermostat", title: "Thermostat (sensors)", fixtures: {}, code: `-- Move the temperature slider and watch the heater.
+-- It turns on below 20 degrees and off again above 22. Press Stop when you're done.
+
+async function thermostat() {
+    var on = false
+    while true {
+        let temperature = device.read("temperature")
+        if temperature < 20.0 { on = true }
+        if temperature > 22.0 { on = false }
+        device.write("heater", match on { true => 1.0, false => 0.0 })
+        await sleep(100)
+    }
+}
+
+await thermostat()
+` },
  {
   "id": "refund",
   "title": "AI agent that asks first",

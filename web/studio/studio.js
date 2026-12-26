@@ -1,6 +1,7 @@
 // OUMUA Studio. Talks to the platform API for projects, files, runs and the AI assistant, and to the
 // language-service worker (real compiler) for editor intelligence. No compilation or execution happens here.
 import { api, dialog, esc, toast, keyLabel } from "/ds/oumua-ui.js";
+import { devicePanel } from "/ds/bench.js";
 import { BuiltinEditor, lineDiff, loadMonaco, registerMonacoLanguage, renderMd } from "/studio/editor.js";
 import { CodeMirrorAdapter, loadCodeMirror } from "/studio/codemirror-adapter.js";
 
@@ -469,6 +470,7 @@ async function startRun(mode) {
   let started;
   try { started = await api("/api/runs", { method: "POST", body }); }
   catch (e) { out(`${e.message}\n`, "err"); return; }
+  document.querySelector(".o-bench")?.remove();
   S.run = { id: started.runId, mode };
   setRunning(true, mode === "debug" ? "debugging…" : "running…");
   if (mode === "test") $("#tests").innerHTML = "";
@@ -500,6 +502,7 @@ function onRunEvent(e) {
       break;
     }
     case "profile": renderProfile(e.report); break;
+    case "device": onDevice(e); break;
     case "ask": askApproval(e); break;
     case "answered": S.asks?.get(e.id)?.(e.yes); break;
     case "ai": S.run && (S.run.ai = e); break;
@@ -509,6 +512,17 @@ function onRunEvent(e) {
   }
 }
 
+/** The program uses `device`: show its inputs as sliders and its outputs as meters, above the output. */
+function onDevice(e) {
+  if (e.k === "send") return out(`${e.name}: ${e.text}\n`, "sys");
+  if (!S.run.bench) {
+    const id = S.run.id, waiting = new Map(); let busy = false;
+    const push = async () => { if (busy) return; busy = true; while (waiting.size && S.run?.id === id) { const [name, body] = waiting.entries().next().value; waiting.delete(name); try { await api(`/api/runs/${id}/device`, { method: "POST", body: { name, ...body } }); } catch { break; } } busy = false; }; // only the newest value of each slider matters
+    S.run.bench = devicePanel({ set: (name, value) => { waiting.set(name, { value }); push(); }, text: (name, text) => { api(`/api/runs/${id}/device`, { method: "POST", body: { name, text } }).catch((x) => toast(x.message, "error")); } });
+    S.run.bench.el.dataset.bpanel = "output"; setBottomTab("output"); $("#output").before(S.run.bench.el);
+  }
+  S.run.bench.on(e);
+}
 /** An agent wants to use a tool that needs a person's yes. The program waits here. */
 function askApproval(e) {
   setBottomTab("output"); $("#runStatus").textContent = "waiting for you";
@@ -532,6 +546,7 @@ function aiNote(a) {
 function finishRun(e) {
   if (!S.run) return;
   for (const f of [...(S.asks?.values() ?? [])]) f(null);
+  S.run.bench?.end();
   aiNote(S.run.ai);
   const mode = S.run.mode;
   S.es?.close(); S.es = null; S.run = null;

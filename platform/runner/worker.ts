@@ -11,6 +11,7 @@ import type { MockStep } from "../../src/ai/providers.js";
 import { compile } from "../../src/compiler.js";
 import { DebugSession, PauseController, StepMode } from "../../src/debug/session.js";
 import { profileProgram } from "../../src/debug/profiler.js";
+import { BenchDevice } from "../../src/runtime/bench.js";
 import { MemoryHost } from "../../src/runtime/host.js";
 import { OumuaPanic } from "../../src/runtime/values.js";
 import { VM } from "../../src/runtime/vm.js";
@@ -66,6 +67,11 @@ class SandboxHost extends MemoryHost {
   }
   override writeErr(text: string) { this.flush(); emit({ t: "err", s: text }); }
   flush() { if (this.pending) { emit({ t: "out", s: this.pending }); this.pending = ""; } }
+  bench?: BenchDevice;
+  /** A person is watching: show them the device's inputs and outputs, and let them change the inputs. */
+  useBench() { this.device = this.bench = new BenchDevice((e) => { if (e.k === "send") this.flush(); emit({ t: "device", ...e }); }); }
+  override setTimer(ms: number, cb: () => void) { if (ms >= 50) { this.bench?.flush(); if (this.bench) this.flush(); } super.setTimer(ms, cb); }
+  override monotonic() { return performance.now(); }
   override now() { return Date.now(); }
 }
 
@@ -74,8 +80,10 @@ async function main() {
   const lines: string[] = [];
   const waiters: ((l: string | null) => void)[] = [];
   let closed = false;
+  let host: SandboxHost | undefined;
   const aiWaits = new Map<number, (m: any) => void>(), askWaits = new Map<number, (yes: boolean) => void>();
   rl.on("line", (l) => {
+    if (l.startsWith('{"cmd":"device"')) { const m = JSON.parse(l); if (typeof m.text === "string") host?.bench?.deliver(m.name, m.text); else host?.bench?.set(m.name, m.value); return; }
     // Answers can arrive at any time, also while the debugger is waiting for its next command.
     if (l.startsWith('{"cmd":"ai-reply"') || l.startsWith('{"cmd":"answer"')) {
       const m = JSON.parse(l);
@@ -101,7 +109,8 @@ async function main() {
   emit({ t: "compiled", ok: r.ok, ms: Math.round(performance.now() - t0), diagnostics: r.diagnostics.map((d) => ({ code: d.code, message: d.message, hint: d.hint, file: d.span.file, line: d.span.line, col: d.span.col, length: d.span.length })) });
   if (!r.ok || job.mode === "check") { emit({ t: "exit", code: r.ok ? 0 : 1 }); return; }
 
-  const host = new SandboxHost(job.files, job.stdin ?? "", job.args ?? []);
+  host = new SandboxHost(job.files, job.stdin ?? "", job.args ?? []);
+  if (job.interactive && (job.mode === "run" || job.mode === "debug")) host.useBench();
   let fixtures: Record<string, MockStep[]> = {};
   try { if (job.files["tests/ai-fixtures.json"]) fixtures = JSON.parse(job.files["tests/ai-fixtures.json"]); } catch { /* ignore malformed fixtures */ }
   // No keys exist here. Without `job.ai`, every model is the offline mock provider.
@@ -118,7 +127,7 @@ async function main() {
   const program = r.program!;
   const opts = { instructionBudget: job.instructionBudget ?? 0 };
 
-  const finishPanic = (e: OumuaPanic) => { host.flush(); emit({ t: "panic", message: e.message, trace: e.trace.filter((x) => !x.startsWith("at <main>")) }); };
+  const finishPanic = (e: OumuaPanic) => { host.bench?.flush(); host.flush(); emit({ t: "panic", message: e.message, trace: e.trace.filter((x) => !x.startsWith("at <main>")) }); };
 
   if (job.mode === "profile") {
     const { report, error } = await profileProgram(program, host);
@@ -175,7 +184,7 @@ async function main() {
     emit({ t: "exit", code: failed ? 1 : 0, tests: program.tests.length, failed });
     return;
   }
-  host.flush();
+  host.bench?.flush(); host.flush();
   if (vm.aiLedger.length) emit({ t: "ai", calls: vm.aiLedger.length, sample: !real, tokens: vm.aiLedger.reduce((s, c) => s + c.inputTokens + c.outputTokens, 0) });
   emit({ t: "exit", code: 0 });
 }

@@ -11,6 +11,7 @@ const LEVELS = [
   { id: "beginner", title: "Beginner", description: "From your first line of code to a small tested project." },
   { id: "intermediate", title: "Intermediate", description: "Optionals, errors, classes, interfaces, pipelines, modules, JSON and testing." },
   { id: "advanced", title: "Advanced", description: "Generics, async, AI tasks and agents, HTTP, Cloud apps, persistent data and performance." },
+  { id: "core", title: "Studio and Core", description: "Use the desktop editor, read sensors and move things with device, and put your programs inside your own projects." },
 ];
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, "lessons"), { recursive: true });

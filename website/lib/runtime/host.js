@@ -10,6 +10,7 @@ export class MemoryHost {
     httpRequest;
     ai;
     store;
+    device;
     seed = 42;
     constructor(opts = {}) {
         if (opts.files) {

@@ -344,6 +344,14 @@ export async function startLocalServer(o: LocalServerOptions) {
   });
   r.get("/api/runs/:id", (ctx) => { const h = getRun(ctx); const from = Math.max(0, Number(ctx.query.get("from") ?? 0) || 0); return { done: h.done, events: h.events.slice(from), next: h.events.length }; });
   r.post("/api/runs/:id/stop", (ctx) => { getRun(ctx).stop(); return { ok: true }; });
+  r.post("/api/runs/:id/device", (ctx) => {
+    const b = (ctx.body ?? {}) as Record<string, unknown>, name = b.name;
+    if (typeof name !== "string" || name.length > 200) throw new HttpError(400, "name is required");
+    if (typeof b.text === "string" && b.text.length <= 2000) getRun(ctx).device(name, { text: b.text });
+    else if (typeof b.value === "number" && Number.isFinite(b.value)) getRun(ctx).device(name, { value: b.value });
+    else throw new HttpError(400, "a value or some text is required");
+    return { ok: true };
+  });
   r.post("/api/runs/:id/answer", (ctx) => {
     const b = (ctx.body ?? {}) as Record<string, unknown>;
     if (!Number.isInteger(b.id) || typeof b.yes !== "boolean") throw new HttpError(400, "id and yes are required");

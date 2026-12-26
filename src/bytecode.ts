@@ -1,5 +1,5 @@
 // OUMUA bytecode: opcode table, assembler (IR -> bytecode), and the binary .oumb format.
-import { DebugVar, IRFunction, IRProgram, Label, Op } from "./ir.js";
+import { AiSpec, DebugVar, IRFunction, IRProgram, Label, Op } from "./ir.js";
 import type { ClassSym } from "./types.js";
 import type { Desc } from "./runtime/typedesc.js";
 import { describeType, isDescError } from "./describe.js";
@@ -92,7 +92,16 @@ export function assemble(ir: IRProgram, opts: AssembleOptions = {}): BcProgram {
     return i;
   };
 
-  const functions = ir.functions.map((f) => assembleFunction(f));
+  // Leave out standard-library functions the program never uses, so small programs stay small.
+  const used = new Set<IRFunction>(), todo: IRFunction[] = [ir.entry, ...ir.functions.filter((f) => f.file !== "<std>"), ...ir.classInits.values(), ...[...ir.classMethods.values()].flatMap((m) => [...m.values()])];
+  for (let f = todo.pop(); f; f = todo.pop()) {
+    if (used.has(f)) continue;
+    used.add(f);
+    for (const { op, args: [a] } of f.code) if (op === "CALL" || op === "CLOSURE") todo.push(a as IRFunction); else if (a instanceof AiSpec) todo.push(...a.spec.tools.map((t) => t.fn));
+  }
+  const kept = ir.functions.filter((f) => used.has(f));
+  const idOf = new Map(kept.map((f, i) => [f, i]));
+  const functions = kept.map((f) => assembleFunction(f));
 
   function assembleFunction(f: IRFunction): BcFunction {
     // Pass 1: label offsets.
@@ -116,15 +125,15 @@ export function assemble(ir: IRProgram, opts: AssembleOptions = {}): BcProgram {
       if (opc === undefined) throw new Error(`internal: unknown op ${ins.op}`);
       code[pc++] = opc;
       switch (ins.op) {
-        case "CONST": code[pc++] = constOf(ins.args[0] as Constant); break;
+        case "CONST": { const c = ins.args[0]; code[pc++] = constOf(c instanceof AiSpec ? c.json((fn) => idOf.get(fn)!) : c as Constant); break; }
         case "JUMP": case "JUMP_IF_FALSE": case "JUMP_IF_TRUE": code[pc++] = offsets.get(ins.args[0] as Label)!; break;
-        case "CALL": code[pc++] = (ins.args[0] as IRFunction).id; code[pc++] = ins.args[1] as number; break;
+        case "CALL": code[pc++] = idOf.get(ins.args[0] as IRFunction)!; code[pc++] = ins.args[1] as number; break;
         case "CALL_NATIVE": code[pc++] = nativeOf(ins.args[0] as string); code[pc++] = ins.args[1] as number; break;
         case "CALL_METHOD": code[pc++] = constOf(ins.args[0] as string); code[pc++] = ins.args[1] as number; break;
         case "NEW_OBJECT": code[pc++] = classIndex.get(ins.args[0] as ClassSym)!; break;
         case "CLOSURE": {
           const caps = ins.args[1] as { kind: number; index: number }[];
-          code[pc++] = (ins.args[0] as IRFunction).id;
+          code[pc++] = idOf.get(ins.args[0] as IRFunction)!;
           code[pc++] = caps.length;
           for (const c of caps) { code[pc++] = c.kind; code[pc++] = c.index; }
           break;
@@ -145,8 +154,8 @@ export function assemble(ir: IRProgram, opts: AssembleOptions = {}): BcProgram {
     name: c.name,
     fields: c.fields.map((f) => f.name),
     fieldTypes: fieldTypesOf(c),
-    methods: new Map([...(ir.classMethods.get(c) ?? new Map()).entries()].map(([n, fn]) => [n, fn.id])),
-    init: ir.classInits.get(c)?.id ?? -1,
+    methods: new Map([...(ir.classMethods.get(c) ?? new Map()).entries()].map(([n, fn]) => [n, idOf.get(fn)!])),
+    init: ir.classInits.has(c) ? idOf.get(ir.classInits.get(c)!)! : -1,
   }));
 
   function fieldTypesOf(c: ClassSym): Desc[] | undefined {
@@ -162,8 +171,8 @@ export function assemble(ir: IRProgram, opts: AssembleOptions = {}): BcProgram {
 
   return {
     version: BYTECODE_VERSION, constants, natives, files, classes, functions,
-    globals: ir.globals, entry: ir.entry.id,
-    tests: ir.tests.map((t) => ({ name: t.name, file: fileOf(t.file), fn: t.fn.id })),
+    globals: ir.globals, entry: idOf.get(ir.entry)!,
+    tests: ir.tests.map((t) => ({ name: t.name, file: fileOf(t.file), fn: idOf.get(t.fn)! })),
   };
 }
 

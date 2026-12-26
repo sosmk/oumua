@@ -1,5 +1,21 @@
 # Release notes
 
+## v1.2.0 — "Put it in anything"
+
+### Added
+- **Oumua Core**: a small engine in C that runs Oumua programs inside other things, from web pages to microcontrollers. It only uses the memory you give it and never blocks. Download it from the website.
+- **`device`**: read sensors, move things and exchange messages with whatever a program is built into.
+- **A pretend device** in the Playground and Studio: a slider for everything your program reads, and a meter for everything it sets. On the command line, use `oumua run --device`.
+- **Demos**: a rocket, a rover, a satellite, a drone show, flyers that learn, and a 3D maze. Each one is run by an Oumua program you can change in your browser.
+- **Lessons**: five new ones about Studio, `device` and Core.
+
+### Changed
+- Built programs only carry the library functions they use. "Hello, World" went from 5.0 KB to 1.4 KB.
+
+### Fixed
+- `time.parseIso` accepted dates that don't exist, such as 30 February.
+- `padStart` and `padEnd` counted an emoji as two characters.
+
 ## v1.1.0 — 2026-12-24 · "Real AI in Studio"
 
 ### Added

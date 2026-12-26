@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>48 drones, 48 programs | OUMUA</title><meta name="description" content="Every drone runs its own copy of the program. They talk by radio and agree on what to do.">
+<meta property="og:title" content="48 drones, 48 programs"><meta property="og:description" content="Every drone runs its own copy of the program. They talk by radio and agree on what to do."><meta property="og:type" content="website"><meta property="og:url" content="https://oumua-lang.vercel.app/demos/drones/"><meta property="og:image" content="https://oumua-lang.vercel.app/ds/brand/og-image-1200x630.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/ds/favicon.svg" type="image/svg+xml"><meta name="theme-color" content="#08070D">
+<link rel="stylesheet" href="/ds/oumua.css"><link rel="stylesheet" href="/studio/studio.css"><link rel="stylesheet" href="/playground/playground.css"><link rel="stylesheet" href="/ds/site.css"><link rel="stylesheet" href="/demos/demo.css"></head>
+<body data-demo="drones"><header id="shell"></header>
+<main class="rk">
+<section class="rk-sky" id="stage" tabindex="-1" aria-labelledby="t"><canvas id="sky" role="img" aria-label="Glowing drones forming a pink heart in the night sky"></canvas>
+<div class="rk-top"><h1 id="t">48 drones, 48 programs</h1><p>Every drone runs its own copy of the program. They talk by radio and agree on what to do.</p></div>
+<dl class="rk-num" id="nums"><div><dt></dt><dd></dd></div><div><dt></dt><dd></dd></div><div><dt></dt><dd></dd></div></dl>
+<div class="rk-pad" id="pad" hidden><button type="button" data-k="left" aria-label="Turn left"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4l7 11H3z"/></svg></button><button type="button" data-k="up" aria-label="Forward"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4l7 11H3z"/></svg></button><button type="button" data-k="down" aria-label="Back"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4l7 11H3z"/></svg></button><button type="button" data-k="right" aria-label="Turn right"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4l7 11H3z"/></svg></button></div>
+<button class="o-btn" id="action" type="button" hidden></button>
+<p class="rk-say" id="say" aria-live="polite"></p></section>
+<section class="rk-code" aria-label="The program"><div class="rk-bar"><label for="option" id="option-label"></label><select class="o-input" id="option"></select><button class="o-btn" id="reset" type="button" disabled>Undo changes</button><button class="o-btn o-btn--primary" id="run" type="button">Run</button></div>
+<div class="rk-edit" id="editor"></div><div class="rk-log" id="log" tabindex="0" aria-label="Messages"></div>
+<p class="rk-note"><b>Try this:</b> Press Knock out the leader, a few times in a row.<br><span id="fact"></span><a href="/docs/#/advanced/demos">How it works</a>, or go to the next one: <a href="/demos/flyers/">They teach themselves to fly</a>.</p></section>
+</main><script type="module" src="/demos/demo.js"></script></body></html>

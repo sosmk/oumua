@@ -15,6 +15,14 @@ export class DebugVar {
         this.slot = slot;
     }
 }
+/** What an AI task or agent is given. Tools are named by function number, which is only known once the program is assembled. */
+export class AiSpec {
+    spec;
+    constructor(spec) {
+        this.spec = spec;
+    }
+    json(idOf) { return JSON.stringify({ ...this.spec, tools: this.spec.tools.map((t) => ({ ...t, fn: idOf(t.fn) })) }); }
+}
 export class IRFunction {
     id;
     name;
@@ -181,12 +189,12 @@ export class Lowerer {
             params: d.params.map((p, i) => [p.name, this.desc(sym.params[i])]),
             output: this.desc(sym.aiOutput),
             tools: cfg.tools.map((t) => ({
-                name: t.name, fn: this.fnFor(t).id, doc: t.decl?.doc ?? "",
+                name: t.name, fn: this.fnFor(t), doc: t.decl?.doc ?? "",
                 params: t.paramNames.map((n, i) => [n, this.desc(t.params[i])]),
                 output: this.desc(t.ret), approve: cfg.approve.includes(t),
             })),
         };
-        this.emit("CONST", JSON.stringify(spec));
+        this.emit("CONST", new AiSpec(spec));
         if (cfg.instructions)
             this.expr(cfg.instructions);
         else
@@ -827,6 +835,8 @@ export function irToString(p) {
             return `${a.name}@${a.slot}`;
         if (a instanceof IRFunction)
             return `@${a.name}`;
+        if (a instanceof AiSpec)
+            return JSON.stringify(a.json((f) => f.id));
         if (typeof a === "bigint")
             return `${a}i`;
         if (typeof a === "string")

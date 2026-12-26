@@ -1,7 +1,7 @@
 { "$schema": "https://openapi.vercel.sh/vercel.json", "framework": null, "buildCommand": null, "outputDirectory": ".", "trailingSlash": true,
   "rewrites": [{ "source": "/a/(.*)", "destination": "/a/index.html" }],
   "headers": [{ "source": "/(.*)", "headers": [
-    { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://lmplqxpygulmhnmuxqhi.supabase.co; media-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" },
+    { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://lmplqxpygulmhnmuxqhi.supabase.co; media-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" },
     { "key": "X-Content-Type-Options", "value": "nosniff" }, { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }] },
     { "source": "/", "headers": [{ "key": "Cache-Control", "value": "no-store" }] },
     { "source": "/(.*)/", "headers": [{ "key": "Cache-Control", "value": "no-store" }] }] }

@@ -132,3 +132,4 @@
 .st-ask p { margin: 4px 0 6px; } .st-ask code { display: block; margin-bottom: 10px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 160px; overflow: auto; color: var(--o-lavender); }
 #aiModel { text-transform: none; letter-spacing: 0; } .st-aimsg p { margin: 0 0 8px; } .st-aimsg code { padding: 1px 4px; border-radius: 4px; background: var(--o-bg-2); color: var(--o-lavender); }
 .st-ask.done { border-color: var(--o-border); }
+.st-bottom .o-bench { max-height: 62%; padding: 2px 16px; font-size: 13px; } .st-bottom .o-bench-row { min-height: 34px; } .st-bottom .o-bench input[type=range] { height: 24px; } .st-bottom .o-bench :is(input[type=number], form .o-input, form .o-btn) { height: 28px; font-size: 13px; }

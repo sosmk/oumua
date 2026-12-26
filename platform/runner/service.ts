@@ -28,6 +28,8 @@ export interface RunHandle {
   events: RunEvent[];
   done: boolean;
   send(cmd: Record<string, unknown>): void;
+  /** Moves a pretend sensor, or sends the program a message, while it runs. */
+  device(name: string, change: { value: number } | { text: string }): void;
   /** Answers an approval question. False when it isn't waiting (any more). */
   answer(id: number, yes: boolean): boolean;
   stop(reason?: string): void;
@@ -76,6 +78,7 @@ export class RunnerService {
     const handle: RunHandle = {
       id, events: [], done: false,
       send: (cmd) => { if (child?.stdin?.writable) child.stdin.write(JSON.stringify(cmd) + "\n"); },
+      device: (name, change) => handle.send({ cmd: "device", name, ...change }),
       answer: (id, yes) => answer(id, yes),
       stop: (reason = "stopped by user") => { if (!handle.done) { killedFor = reason; child?.kill("SIGKILL"); if (!child) finish({ t: "exit", code: 137, killed: reason }); } },
       onEvent: (cb) => { listeners.add(cb); return () => listeners.delete(cb); },
@@ -111,7 +114,7 @@ export class RunnerService {
       const unhold = () => { if (--waits === 0 && !handle.done) resume(); };
       resume();
       const calls = new Map<number, AbortController>(), asked = new Set<number>(), line: (() => void)[] = [];
-      let total = 0, busy = 0;
+      let total = 0, busy = 0, bench = false;
       const reply = (id: number, m: Record<string, unknown>) => { if (child!.stdin!.writable) child!.stdin!.write(`{"cmd":"ai-reply","id":${id},${JSON.stringify(m).slice(1)}\n`); };
       const callAi = async (id: number, req: AiRequest) => {
         const c = new AbortController(); calls.set(id, c); hold();
@@ -149,6 +152,7 @@ export class RunnerService {
           }
           if (ev.t === "ai-request") { void callAi(Number(ev.id), ev.req as AiRequest); continue; }
           if (ev.t === "ai-cancel") { calls.get(Number(ev.id))?.abort(); continue; }
+          if (ev.t === "device" && !bench) { bench = true; hold(); } // someone is moving its sensors, so it runs until they press Stop
           if (ev.t === "ask") { asked.add(Number(ev.id)); hold(); }
           if (ev.t === "exit") {
             clearTimeout(timer);
