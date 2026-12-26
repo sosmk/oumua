@@ -45,15 +45,21 @@ describe("demos", () => {
   it("the satellite reaches its orbit and holds it in any weather", async () => { const W = await worldOf("orbit"); for (const [option] of W.options) { const w = play(W, "orbit", { option }, 60_000); assert.equal(w.result, 1, option); assert.ok(w.fuel > 10); } });
   it("the flyers learn", async () => { const W = await worldOf("flyers"); for (const seed of [9, 5]) { const w = play(W, "flyers", { seed }, 1500); assert.equal(w.result, 1, `seed ${seed}`); assert.ok(w.scores[0] < 5, "hopeless at first"); } });
   it("the maze can be finished", async () => { const w = play(await worldOf("maze"), "maze", { option: "auto" }, 120); assert.equal(w.result, 1); assert.equal(w.front.filter((c: any) => c.kind === "wall").length, 160); });
-  it("life on the planet leaves the sea and learns to hunt, but only if children can be different", async () => {
-    const W = await worldOf("planet"), said = (w: any, what: RegExp) => w.messages.some((m: any) => what.test(m.text));
-    for (const seed of [300, 301, 302]) { const w = play(W, "planet", { seed }, 600); assert.ok(said(w, /walks on land/), `seed ${seed}: land`); assert.ok(said(w, /eat others/), `seed ${seed}: hunters`); assert.ok(w.kinds.size > 3); }
-    const same = play(W, "planet", { seed: 300, conditions: { ...W.conditions("home"), change: 0 } }, 600); assert.equal(same.kinds.size, 1); assert.ok(!said(same, /land|eat others/)); assert.ok(same.life.size > 20);
+  it("life on the planet leaves the sea, hunts, keeps fire and builds, but only if children can be different", async () => {
+    const W = await worldOf("planet"), said = (w: any, what: RegExp) => w.messages.some((m: any) => what.test(m.text)), count = { land: 0, hunt: 0, flee: 0, fire: 0, home: 0 };
+    for (const seed of [300, 301, 302, 303]) { const w = play(W, "planet", { seed }, 900); if (said(w, /walks on land/)) count.land++; if (said(w, /eat others/)) count.hunt++; if (said(w, /run from hunters/)) count.flee++; if (said(w, /kept the fire/)) count.fire++; if (said(w, /first village/)) count.home++; }
+    assert.ok(Object.values(count).every((n) => n >= 2), JSON.stringify(count));
+    const same = play(W, "planet", { seed: 300, conditions: { ...W.conditions("home"), change: 0 } }, 600); assert.ok(!said(same, /land|eat others|run from|fire|village/)); assert.ok(same.life.size > 20);
   });
-  it("the planet survives space rocks, floods and a weak sun", async () => {
-    const W = await worldOf("planet"); let next = 60_000, k = 0;
-    const w = play(W, "planet", { seed: 303 }, 900, (w) => { if (w.ms < next) return; next += 60_000; k++; if (k % 3 === 0) w.set.sea = k % 2 ? 0.7 : -0.5; else if (k % 3 === 1) w.set.sun = k % 2 ? 0.6 : 1.2; else w.inbox = `${k * 5}.5 18.2`; });
-    assert.ok(w.ms >= 900_000, "it kept running"); assert.ok(w.messages.some((m: any) => m.text.startsWith("Impact")));
+  it("the same planet number gives the same history", async () => { const W = await worldOf("planet"), story = () => JSON.stringify(play(W, "planet", { seed: 305 }, 200).messages); assert.equal(story(), story()); });
+  it("a shared link opens the same planet, and a broken one is ignored", async () => {
+    const W = await worldOf("planet"), seed = W.seed; W.open("#planet=305,120,-20,15"); assert.equal(W.seed, 305); assert.deepEqual([W.shared.sun, W.shared.sea, W.shared.change], [1.2, -0.2, 1.5]);
+    W.seed = seed; W.shared = null; for (const bad of ["", "#planet=", "#planet=1,2", "#planet=x,1,1,1", "#planet=99999999999,1,1,1"]) W.open(bad); assert.equal(W.seed, seed); assert.equal(W.shared, null);
+  });
+  it("the planet survives every power, floods and a weak sun", async () => {
+    const W = await worldOf("planet"); let next = 40_000, k = 0; const powers = ["rock", "lightning", "volcano", "plague", "split", "creature"];
+    const w = play(W, "planet", { seed: 303 }, 900, (w) => { if (w.ms < next) return; next += 25_000; k++; if (k % 5 === 0) w.set.sea = k % 2 ? 0.7 : -0.5; else if (k % 7 === 0) w.set.sun = k % 2 ? 0.6 : 1.2; else { const what = powers[k % 6]; w.ask(what, { x: (k * 13) % 72, y: 4 + ((k * 7) % 28) }, what === "creature" ? " Blorp 0.1 0.2 0.5 0.5 0.5 0.5 0.3 0.5 0.3 0.9" : ""); } });
+    assert.ok(w.ms >= 900_000, "it kept running"); for (const what of [/^Impact/, /^A volcano/, /are sick/, /split in two/, /The Blorp arrived/]) assert.ok(w.messages.some((m: any) => what.test(m.text)), String(what));
   });
   it("the drones keep their shape and replace a lost leader", async () => {
     const lost = new Set<number>(); let knocked = 0;

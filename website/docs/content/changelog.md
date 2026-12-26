@@ -3,7 +3,7 @@
 ## Next
 
 ### Added
-- **A living planet**: a new demo. One program makes the ground, the rain and a few simple swimmers, and evolution does the rest. Follow a creature, raise the sea or throw a space rock.
+- **A living planet**: a new demo. One program makes the ground, the rain and a few simple swimmers with random brains, and evolution does the rest, sometimes all the way to villages, trade and war. Throw rocks, split continents, make your own creature, trace its family tree and share the planet with a link.
 
 ### Fixed
 - Oumua Core could run out of memory in programs that had been running for a long time, even with plenty of it free.

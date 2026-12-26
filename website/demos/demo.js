@@ -17,7 +17,8 @@ $("option").append(...World.options.map(([v, l]) => new Option(l, v))); $("optio
 const action = World.action && $("action"); if (action) { action.hidden = false; action.textContent = World.action.label; action.disabled = true; action.onclick = () => running && World.action.run(world); }
 
 const scene = new Scene($("sky")), rows = new Map();
-let conditions = World.conditions?.($("option").value); // worlds with sliders keep their settings here
+if (World.shared) { $("option").append(new Option("Shared planet", "own")); $("option").value = "own"; }
+let conditions = World.shared ?? World.conditions?.($("option").value); // worlds with sliders keep their settings here
 const fresh = (more) => new World({ option: $("option").value, ...(conditions ? { conditions } : {}), ...more });
 const showControls = () => { for (const c of World.controls ?? []) { const r = rows.get(c.id), v = conditions[c.id]; r.input.value = v; r.out.textContent = c.show(v); r.input.setAttribute("aria-valuetext", c.show(v)); r.input.disabled = Boolean(c.before && running); } };
 if (World.controls) {
@@ -53,7 +54,7 @@ function start() {
   }
   const bytes = serialize(r.program); runs++;
   if (World.conditions && $("option").value === "random") { const was = conditions; conditions = World.conditions("random"); for (const c of World.controls) if (c.apart) conditions[c.id] = was[c.id]; } // a new surprise every time
-  world = fresh(runs > 1 ? { seed: 1 + Math.floor(Math.random() * 1e6) } : {}); scene.reset(); goal = 0;
+  if (runs > 1) { const seed = 1 + Math.floor(Math.random() * 1e6); if (World.seed) World.seed = seed; world = fresh({ seed }); } else world = fresh(); scene.reset(); goal = 0;
   machines = world.machines.map((m) => ({ m, wake: 0, vm: core.open(bytes, { write: print, millis: () => world.ms, device: m.device, random: world.random }, World.memory) }));
   $("fact").textContent = `This program is ${(bytes.length / 1000).toFixed(1)} KB${machines.length > 1 ? `, and ${machines.length} copies of it are running` : ""}, on Oumua Core with ${World.memory / 1024} KB of memory${machines.length > 1 ? " each" : ""}. `;
   $("run").textContent = "Stop"; if (action) action.disabled = false; running = true; showControls(); document.body.classList.add("flying", "playing");

@@ -26,7 +26,7 @@ ${css.map((c) => `<link rel="stylesheet" href="${c}">`).join("")}</head>
 const arrow = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4l7 11H3z"/></svg>';
 for (const [i, d] of demos.entries()) {
   const next = demos[(i + 1) % demos.length]; copyFileSync(join(root, `examples/${d.example}.oum`), join(site, "demos", d.id, "program.oum"));
-  writeFileSync(join(site, "demos", d.id, "index.html"), `${head(d.title, d.lead, `/demos/${d.id}/`, ["/ds/oumua.css", "/studio/studio.css", "/playground/playground.css", "/ds/site.css", "/demos/demo.css"])}<body data-demo="${d.id}"><header id="shell"></header>
+  writeFileSync(join(site, "demos", d.id, "index.html"), `${head(d.title, d.lead, `/demos/${d.id}/`, ["/ds/oumua.css", "/studio/studio.css", "/playground/playground.css", "/ds/site.css", "/demos/demo.css", ...(d.css ? [d.css] : [])])}<body data-demo="${d.id}"><header id="shell"></header>
 <main class="rk">
 <section class="rk-sky" id="stage" tabindex="-1" aria-labelledby="t"><canvas id="sky" role="img" aria-label="${esc(d.alt)}"></canvas>
 <div class="rk-top"><h1 id="t">${esc(d.title)}</h1><p>${esc(d.lead)}</p></div>

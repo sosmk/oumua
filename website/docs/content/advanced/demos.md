@@ -20,7 +20,7 @@ That loop is the heart of every demo. Swap the simulated world for real sensors 
 
 | Demo | What it shows off | Program size | Memory it's given |
 |---|---|---|---|
-| A living planet | Evolution, from a few simple rules | 11.2 KB | 1 MB |
+| A living planet | Evolution, from a few simple rules | 20.3 KB | 2 MB |
 | Land the rocket | Adapting to whatever happens | 3.8 KB | 32 KB |
 | Rover | Remembering, planning and changing its mind | 3.0 KB | 192 KB |
 | Satellite | Real physics and patience | 2.1 KB | 32 KB |
@@ -30,22 +30,40 @@ That loop is the heart of every demo. Swap the simulated world for real sensors 
 
 ## A living planet
 
-The program starts with nothing. It makes the ground, blows rain across it, grows food where it's warm and wet, and puts 24 simple swimmers in the sea. After that, nobody decides what happens.
+The program starts with nothing. It makes the ground, blows rain across it, grows food where it's warm and wet, and puts 36 simple swimmers in the sea. After that, nobody decides what happens.
 
 1. **The ground** is 18 waves added together, crossing the planet in random directions. The shore is placed so about 60% is sea.
 2. **The rain** follows the wind. Air picks up water over the sea and drops it on land, mostly on mountains, so deserts appear behind them.
-3. **Each creature has five genes**, all numbers: how well it swims, how much it hunts, the warmth it likes, its size and its speed. Every one has a price. Being fast or big costs energy, and a good swimmer is a bad walker.
-4. **Creatures with enough energy have a child.** The child's genes are the parent's, changed a little. Once in a while one changes a lot.
-5. **A child that's too different** from its family starts a new kind, with its own name and colour.
+3. **A body is ten genes**, all numbers: swimming, hunting, the warmth it likes, size, speed, fur, spikes, eyes, neck and cleverness. Every one has a price. Fur helps in the cold and is too warm in summer. Big eyes see further and cost energy. The picture you see when you zoom in is drawn from those same ten numbers.
+4. **A brain is 15 numbers**, and the first creatures get random ones. They say how much food, prey, danger, its own kind, strangers and home pull or push it, and how fast it goes. Nobody tells a creature to run from a hunter. The ones that don't just have fewer children.
+5. **Creatures with enough energy have a child**, with the parent's genes and brain changed a little. A child that's too different from its family starts a new kind.
 
-Nothing in the program says that life should walk on land, or hunt. The land has food that no one is eating, so a swimmer whose child can crawl has an advantage. That's enough. We ran 50 planets for 15 minutes of their time. Life walked onto land on all 50, and hunters appeared on 49. Then we ran 20 where children are exactly like their parents. Neither ever happened.
+### Fire, villages, trade and war
 
-| You change | What it does |
+Clever creatures slowly find better ways to eat and pick up what the others around them know. That gives the planet a few more things that *can* happen:
+
+- Lightning strikes near someone clever, and they may keep the fire. Fire keeps them warm, scares hunters, and can be taught.
+- Someone with fire, knowledge and food to spare can start a village. Whoever lives near it shares its food and looks after the plants around it.
+- When two villages are close, what happens depends on their brains. If both trust strangers, they trade. If one doesn't and it's hungry, it attacks.
+
+The rules for these are written in the program. Who does them, where, and whether it happens at all is not. We ran 40 planets for 15 minutes of their time:
+
+| What happened | On how many of 40 |
 |---|---|
-| Sun | Moves the ice, and decides who's comfortable |
-| Sea level | Drowns the coast or dries out the sea. The rain changes too |
-| How different children are | At 0, evolution stops |
-| Space rock | Kills what's near it and fills the sky with dust, so little can grow for a while |
+| Life walked onto land | 39 |
+| Hunters appeared | 35 |
+| A whole kind learned to run from hunters | 34 |
+| Someone kept fire | 40 |
+| A village was built | 35 |
+| Villages traded | 17 |
+| Villages fought | 14 |
+| A whole kind learned to stay together | 2 |
+
+Then we ran 20 where children are exactly like their parents. None of it ever happened.
+
+### Your part
+
+You can throw a rock, strike lightning, raise a volcano, spread a sickness, split the land in two, or make a creature of your own and see if it lasts. The family tree traces anyone back to the first swimmer. A shared link starts the same planet from year 0, so a friend can see what happens when they change something else.
 
 If everything dies, the planet stays quiet for a while, and then life starts again.
 
