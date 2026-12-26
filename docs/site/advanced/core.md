@@ -65,7 +65,7 @@ Core only uses the memory you give it, and `oumua_step` always comes back to you
 ## What it needs
 
 - About 41 KB of storage for the engine on a 32-bit ARM chip, plus your C library's math and number formatting.
-- Memory for the program. The rocket program uses about 8 KB. 32 KB is a comfortable start.
+- Memory for the program. The rocket program uses about 12 KB. 32 KB is a comfortable start.
 - A 32-bit chip or bigger. An Arduino Uno is too small.
 
 ## What's different on Core

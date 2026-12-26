@@ -1,54 +1,128 @@
--- A rocket is falling at 90 metres a second, off course, in the wind.
--- This program is its brain. It reads the sensors, thinks, and moves the controls 20 times a second.
--- Watch it fly, and change anything you like, at https://oumua-lang.vercel.app/demos/rocket/
-
-let gravity = 9.81
-let braking = 5.5 -- how hard we plan to brake, in metres per second, per second
+-- A rocket is falling at 90 metres a second, and it doesn't know what kind of day it's having.
+-- It could be windy. It could be the Moon. An engine could fail halfway down.
+-- So this program doesn't follow a fixed plan. 20 times a second it reads the conditions,
+-- works out what the rocket can do right now, and changes its plan to match.
+-- Try it at https://oumua-lang.vercel.app/demos/rocket/ and change the weather while it's flying.
 
 function limit(value: Float, most: Float) -> Float {
     return value.min(most).max(-most)
 }
 
---- The fastest we can fall at this height and still stop in time.
---- Close to the ground, wait until we're above the landing pad.
-function safeSpeed(altitude: Float, offset: Float) -> Float {
-    if altitude < 30.0 && offset.abs() > 8.0 { return (altitude - 15.0) * 0.4 }
-    return (2.0 * braking * altitude).sqrt().min(1.5 + altitude * 0.5)
+function degrees(radians: Float) -> Float {
+    return radians * 180.0 / math.pi
 }
 
---- How fast to move sideways: quickly from far away, gently when we're near.
-function sidewaysSpeed(offset: Float) -> Float {
-    let speed = (offset.abs() * 0.3).min((offset.abs() * 5.0).sqrt())
-    if offset > 0.0 { return -speed }
-    return speed
+--- What it's like out there right now.
+class Conditions {
+    let gravity: Float
+    let wind: Float
+    let windPush: Float
+}
+
+function lookAround(weight: Float) -> Conditions {
+    let wind = device.read("wind speed") * device.read("wind direction")
+    -- The wind only pushes as much as it moves past us, and thin air pushes less.
+    let past = wind - device.read("drift")
+    return Conditions(device.read("gravity"), wind, 0.115 * device.read("air") * past * past.abs() / weight)
+}
+
+class Pilot {
+    var strength: Float -- how hard the engines can really push. It learns this by feeling it.
+    var burning: Boolean
+    var engines: Float
+    var warnedAbout: Float
+    var padSpeed: Float
+    var padPush: Float -- how hard the pad is speeding up or slowing down
+
+    --- Compares the push it feels with the power it asked for. A broken engine shows up here.
+    function feelEngines(weight: Float) {
+        let power = device.read("engine power")
+        if power > 0.25 {
+            let real = device.read("felt push") * weight / power
+            self.strength += (real - self.strength) * 0.15
+        }
+    }
+
+    --- How hard it can plan to brake. It keeps some power back, in case an engine fails.
+    function braking(now: Conditions, weight: Float) -> Float {
+        let most = self.strength / weight
+        let spare = match device.read("engines") > 2.0 { true => 0.68, false => 0.93 }
+        return ((most * spare - now.gravity) * 0.9).max(0.7).min(7.0)
+    }
+
+    --- The fastest it can fall at this height and still stop in time.
+    function safeSpeed(altitude: Float, braking: Float, ready: Boolean) -> Float {
+        if altitude < 20.0 && !ready { return limit((altitude - 5.0) * 0.6, 6.0) }
+        return (2.0 * braking * altitude).sqrt().min(1.4 + altitude * 0.4)
+    }
+
+    --- How fast to move sideways and still stop in time. Weak gravity means weak engines, so it has to be more careful.
+    function sidewaysSpeed(offset: Float, up: Float) -> Float {
+        let grip = up * 0.16
+        let speed = (offset.abs() * 0.35).min((2.0 * grip * offset.abs()).sqrt())
+        return match offset > 0.0 { true => -speed, false => speed }
+    }
+
+    --- One decision: read everything, then set the engine and the steering.
+    function decide() {
+        let altitude = device.read("altitude")
+        let weight = device.read("weight")
+        let offset = device.read("offset")
+        let padSpeed = device.read("pad speed")
+        let drift = device.read("drift") - padSpeed
+        let now = lookAround(weight)
+        self.report(now)
+        self.feelEngines(weight)
+        self.padPush += ((padSpeed - self.padSpeed) / 0.05 - self.padPush) * 0.3
+        self.padSpeed = padSpeed
+
+        -- Up and down. Fall while it's safe, then brake just enough for this gravity and this weight.
+        let steady = offset.abs() < 5.0 && drift.abs() < 1.2 && device.read("tilt").abs() < 5.5
+        let braking = self.braking(now, weight)
+        let ready = steady || device.read("fuel") < 6.0
+        let tooFast = -device.read("speed") - self.safeSpeed(altitude, braking, ready)
+        if tooFast > 0.0 && !self.burning {
+            self.burning = true
+            device.send("radio", "Engines on at ${altitude.round().toInteger()} m")
+        }
+        var up = now.gravity + tooFast * 1.4
+        if altitude > 30.0 { up += braking * 0.8 }
+        up = up.max(now.gravity * 0.3)
+        let upright = math.cos(device.read("tilt") * math.pi / 180.0).max(0.6)
+        if self.burning { device.write("engine", up * weight / self.strength / upright) }
+
+        -- Left and right. Head for the pad, follow it if it moves, and lean into the wind.
+        let push = (self.sidewaysSpeed(offset, up) - drift) * 1.0 + self.padPush - now.windPush
+        let most = match ready { true => (altitude * 0.5 + 6.0).min(24.0), false => (altitude * 0.4 + 13.0).min(24.0) }
+        let lean = limit(degrees(math.atan2(push, up.max(1.0))), most)
+        device.write("steer", (lean - device.read("tilt")) * 0.12 - device.read("spin") * 0.08)
+    }
+
+    --- Tells the ground when something changes.
+    function report(now: Conditions) {
+        let engines = device.read("engines")
+        if engines < self.engines {
+            self.strength *= engines / self.engines
+            self.engines = engines
+            device.send("radio", "Down to ${engines.toInteger()} engines. Braking harder with what's left")
+        }
+        if (now.wind - self.warnedAbout).abs() > 12.0 {
+            self.warnedAbout = now.wind
+            let side = match now.wind > 0.0 { true => "left", false => "right" }
+            if now.wind.abs() > 6.0 { device.send("radio", "Wind ${now.wind.abs().round().toInteger()} m/s. Leaning ${side} into it") }
+        }
+    }
 }
 
 async function fly() {
-    var burning = false
+    let pilot = Pilot(1000.0, false, 3.0, 0.0, 0.0, 0.0)
+    device.send("radio", "Gravity ${device.read("gravity")}, air ${(device.read("air") * 100.0).round().toInteger()}%. Planning the landing")
     while device.read("landed") == 0.0 {
-        let altitude = device.read("altitude")
-        let offset = device.read("offset")
-
-        -- Up and down: fall for as long as it's safe, then brake. The rocket gets lighter as it burns fuel.
-        let tooFast = -device.read("speed") - safeSpeed(altitude, offset)
-        let hover = gravity * (26.0 + device.read("fuel") * 0.16) / 1000.0
-        if tooFast > 0.0 && !burning {
-            burning = true
-            device.send("radio", "Landing burn at ${altitude.round().toInteger()} m")
-        }
-        if burning {
-            device.write("engine", hover + tooFast * 0.12)
-        }
-
-        -- Left and right: lean towards the landing pad, and stand up straight for the touchdown.
-        let lean = limit((sidewaysSpeed(offset) - device.read("drift")) * 4.0, (altitude * 0.6 + 4.0).min(22.0))
-        device.write("steer", (lean - device.read("tilt")) * 0.12 - device.read("spin") * 0.08)
-
+        pilot.decide()
         await sleep(50)
     }
 }
 
-device.send("radio", "Oumua has control")
 await fly()
 
 let miss = (device.read("offset").abs() * 10.0).round() / 10.0

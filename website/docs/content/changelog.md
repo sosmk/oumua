@@ -1,5 +1,10 @@
 # Release notes
 
+## Next
+
+### Changed
+- **Land the rocket** adapts. The program reads gravity, air, wind speed and direction, its own weight and engines, and a pad that can move, and changes its plan as it falls. The demo has sliders for all of it, and a button that cuts an engine.
+
 ## v1.2.0 — "Put it in anything"
 
 ### Added

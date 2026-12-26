@@ -1,18 +1,19 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Land the rocket | OUMUA</title><meta name="description" content="It's falling at 90 metres a second and it's off course. A small Oumua program is its brain.">
-<meta property="og:title" content="Land the rocket"><meta property="og:description" content="It's falling at 90 metres a second and it's off course. A small Oumua program is its brain."><meta property="og:type" content="website"><meta property="og:url" content="https://oumua-lang.vercel.app/demos/rocket/"><meta property="og:image" content="https://oumua-lang.vercel.app/ds/brand/og-image-1200x630.png"><meta name="twitter:card" content="summary_large_image">
+<title>Land the rocket | OUMUA</title><meta name="description" content="Pick the weather, the planet, even a broken engine. The program works out how to land in all of it.">
+<meta property="og:title" content="Land the rocket"><meta property="og:description" content="Pick the weather, the planet, even a broken engine. The program works out how to land in all of it."><meta property="og:type" content="website"><meta property="og:url" content="https://oumua-lang.vercel.app/demos/rocket/"><meta property="og:image" content="https://oumua-lang.vercel.app/ds/brand/og-image-1200x630.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/ds/favicon.svg" type="image/svg+xml"><meta name="theme-color" content="#08070D">
 <link rel="stylesheet" href="/ds/oumua.css"><link rel="stylesheet" href="/studio/studio.css"><link rel="stylesheet" href="/playground/playground.css"><link rel="stylesheet" href="/ds/site.css"><link rel="stylesheet" href="/demos/demo.css"></head>
 <body data-demo="rocket"><header id="shell"></header>
 <main class="rk">
 <section class="rk-sky" id="stage" tabindex="-1" aria-labelledby="t"><canvas id="sky" role="img" aria-label="A white rocket slowing down above a landing pad at night, on a purple flame"></canvas>
-<div class="rk-top"><h1 id="t">Land the rocket</h1><p>It's falling at 90 metres a second and it's off course. A small Oumua program is its brain.</p></div>
+<div class="rk-top"><h1 id="t">Land the rocket</h1><p>Pick the weather, the planet, even a broken engine. The program works out how to land in all of it.</p></div>
 <dl class="rk-num" id="nums"><div><dt></dt><dd></dd></div><div><dt></dt><dd></dd></div><div><dt></dt><dd></dd></div></dl>
 <div class="rk-pad" id="pad" hidden><button type="button" data-k="left" aria-label="Turn left"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4l7 11H3z"/></svg></button><button type="button" data-k="up" aria-label="Forward"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4l7 11H3z"/></svg></button><button type="button" data-k="down" aria-label="Back"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4l7 11H3z"/></svg></button><button type="button" data-k="right" aria-label="Turn right"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4l7 11H3z"/></svg></button></div>
 <button class="o-btn" id="action" type="button" hidden></button>
 <p class="rk-say" id="say" aria-live="polite"></p></section>
 <section class="rk-code" aria-label="The program"><div class="rk-bar"><label for="option" id="option-label"></label><select class="o-input" id="option"></select><button class="o-btn" id="reset" type="button" disabled>Undo changes</button><button class="o-btn o-btn--primary" id="run" type="button">Run</button></div>
+<div class="rk-controls" id="controls" role="group" aria-label="Conditions" hidden></div>
 <div class="rk-edit" id="editor"></div><div class="rk-log" id="log" tabindex="0" aria-label="Messages"></div>
-<p class="rk-note"><b>Try this:</b> Change <code>braking</code> to <code>16.0</code> and it leaves it too late.<br><span id="fact"></span><a href="/docs/#/advanced/demos">How it works</a>, or go to the next one: <a href="/demos/rover/">The rover that finds its own way</a>.</p></section>
+<p class="rk-note"><b>Try this:</b> Drag the wind to the other side halfway down, then cut an engine.<br><span id="fact"></span><a href="/docs/#/advanced/demos">How it works</a>, or go to the next one: <a href="/demos/rover/">The rover that finds its own way</a>.</p></section>
 </main><script type="module" src="/demos/demo.js"></script></body></html>

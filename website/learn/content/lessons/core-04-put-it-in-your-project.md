@@ -29,7 +29,7 @@ cc -O2 -o rocket examples/rocket.c oumua.c -lm
 ./rocket examples/rocket.oumb
 ```
 
-A simulated rocket lands itself. The rocket is written in C. Its brain is `rocket.oumb`, built from the Oumua program next to it.
+A simulated rocket lands itself. The rocket is written in C. Its brain is `rocket.oumb`, built from the Oumua program next to it. Give it a storm and a failing engine by adding `wind=-26 gusts=11 cut=600` to the end.
 
 ### 3. See how they're connected
 

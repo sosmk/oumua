@@ -35,6 +35,7 @@ for (const [i, d] of demos.entries()) {
 <button class="o-btn" id="action" type="button" hidden></button>
 <p class="rk-say" id="say" aria-live="polite"></p></section>
 <section class="rk-code" aria-label="The program"><div class="rk-bar"><label for="option" id="option-label"></label><select class="o-input" id="option"></select><button class="o-btn" id="reset" type="button" disabled>Undo changes</button><button class="o-btn o-btn--primary" id="run" type="button">Run</button></div>
+<div class="rk-controls" id="controls" role="group" aria-label="Conditions" hidden></div>
 <div class="rk-edit" id="editor"></div><div class="rk-log" id="log" tabindex="0" aria-label="Messages"></div>
 <p class="rk-note"><b>Try this:</b> ${d.try}<br><span id="fact"></span><a href="/docs/#/advanced/demos">How it works</a>, or go to the next one: <a href="/demos/${next.id}/">${esc(next.title)}</a>.</p></section>
 </main><script type="module" src="/demos/demo.js"></script></body></html>

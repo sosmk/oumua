@@ -20,7 +20,7 @@ That loop is the heart of every demo. Swap the simulated world for real sensors 
 
 | Demo | What it shows off | Program size | Memory it's given |
 |---|---|---|---|
-| Land the rocket | Quick decisions from sensors | 2.1 KB | 32 KB |
+| Land the rocket | Adapting to whatever happens | 3.8 KB | 32 KB |
 | Rover | Remembering, planning and changing its mind | 3.0 KB | 192 KB |
 | Satellite | Real physics and patience | 2.1 KB | 32 KB |
 | Drone show | Many programs working together | 3.5 KB | 40 KB for each of 48 drones |
@@ -29,13 +29,28 @@ That loop is the heart of every demo. Swap the simulated world for real sensors 
 
 ## Land the rocket
 
-A rocket falls at 90 metres a second, off course and in the wind. 20 times a second, the program answers three questions:
+A rocket falls at 90 metres a second, and it doesn't know what kind of day it's having. It could be stormy. It could be the Moon. An engine could fail halfway down. You can change the conditions while it flies.
 
-1. **Am I falling too fast?** `safeSpeed` works out the fastest it can fall at this height and still stop in time. The rocket drops until it crosses that line, then brakes.
-2. **How much engine just holds me up?** The rocket gets lighter as it burns fuel, so this is worked out again every time.
-3. **Which way should I lean?** Towards the pad when it's far away, and straight up as it gets close. If it isn't above the pad yet, it hovers until it is.
+20 times a second, the program reads what's going on and makes a new plan:
 
-Each rule is a small function that reads almost like the sentence describing it. It landed all 16 test flights, with four strengths of wind and four starting points.
+1. **What's it like out here?** It reads the gravity, the air, and the wind's speed and direction. From those it works out how hard the wind is pushing.
+2. **What can the rocket do right now?** It compares the push it feels with the power it asked for. If an engine fails, it notices, and it kept some power back for exactly that.
+3. **When do I brake?** `safeSpeed` works out the fastest it can fall and still stop in time, with this gravity, this weight and these engines.
+4. **Which way do I lean?** Towards the pad and into the wind. If the pad is on a ship, it follows the ship.
+5. **Is it safe to touch down?** It waits just above the pad until it's steady, then lands.
+
+| It reads | So it can |
+|---|---|
+| Height, falling speed, weight, gravity | Brake at the right moment |
+| Wind speed, wind direction, air | Lean into the wind by the right amount |
+| Distance off course, sideways speed, tilt, spin | Steer to the pad and stand up straight |
+| Engines working, engine power, push it feels | Deal with an engine that fails |
+| Pad speed | Land on something that moves |
+| Fuel | Know when it can't wait any longer |
+
+Each rule is a small function that reads almost like the sentence describing it. We flew it on 3,000 random days, half of them with an engine failure, and it landed safely 2,991 times. The version before this one, which only looked at the rocket and not the weather, managed 2,504.
+
+It can still be beaten. Try strong wind, thick air and very weak gravity together: the wind pushes harder than the rocket can lean.
 
 ## Rover
 

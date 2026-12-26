@@ -39,7 +39,7 @@ Six demos, each a simulated world run by one Oumua program you can change in you
 
 ## Put it in anything
 
-[Oumua Core](core/) is a small engine in C that runs finished Oumua programs inside games, apps, web pages, robots and microcontrollers. The whole rocket program is 2.1 KB and flies in 8 KB of memory. Core is new, and it hasn't been run on a physical board yet. [Download it](https://oumua-lang.vercel.app/core/) or [read how to use it](docs/site/advanced/core.md).
+[Oumua Core](core/) is a small engine in C that runs finished Oumua programs inside games, apps, web pages, robots and microcontrollers. The whole rocket program is 3.8 KB and flies in 12 KB of memory. Core is new, and it hasn't been run on a physical board yet. [Download it](https://oumua-lang.vercel.app/core/) or [read how to use it](docs/site/advanced/core.md).
 
 ## AI that has to ask first
 

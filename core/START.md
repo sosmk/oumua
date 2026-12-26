@@ -11,7 +11,7 @@ cc -O2 -o rocket examples/rocket.c oumua.c -lm
 ./rocket examples/rocket.oumb
 ```
 
-A simulated rocket lands itself. Its brain is `examples/rocket.oumb`, which was built from `examples/rocket_landing.oum`.
+A simulated rocket lands itself. To give it a harder day, add conditions: `./rocket examples/rocket.oumb wind=-26 gusts=11 cut=600` is a storm where an engine fails at 600 metres. Its brain is `examples/rocket.oumb`, which was built from `examples/rocket_landing.oum`.
 
 ## Run your own program
 

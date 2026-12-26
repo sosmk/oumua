@@ -6,13 +6,13 @@
 <link rel="stylesheet" href="/ds/oumua.css"><link rel="stylesheet" href="/ds/site.css"><link rel="stylesheet" href="/core/core.css"></head>
 <body><header id="shell"></header><main class="co">
 <section class="co-top"><div><h1>Put Oumua inside your&nbsp;project</h1><p>Oumua Core is a small engine that runs finished Oumua programs in a game, an app, a web page, a robot or a chip. It's free.</p>
-<div class="cta"><a class="o-btn o-btn--primary big" href="/downloads/oumua-core-0.1.0.zip" download id="get">Download Core</a><a class="o-btn big" href="/docs/#/advanced/core">Read the guide</a></div><p class="co-fine">Version 0.1.0, 192 KB zip. Works on Mac, Windows and Linux with a C compiler, or in any web page.</p></div>
+<div class="cta"><a class="o-btn o-btn--primary big" href="/downloads/oumua-core-0.1.0.zip" download id="get">Download Core</a><a class="o-btn big" href="/docs/#/advanced/core">Read the guide</a></div><p class="co-fine">Version 0.1.0, 199 KB zip. Works on Mac, Windows and Linux with a C compiler, or in any web page.</p></div>
 <div class="co-pic" role="img" aria-label="Your Oumua program goes into Oumua Core, which reads your sensors and moves your motors"><div class="co-prog"><b>Your Oumua program</b><pre data-oum>if device.read("distance") < 20.0 {
     device.write("motor", 0.0)
 }</pre></div><div class="co-core">Oumua Core</div><div class="co-ends"><span>Sensors</span><span>Motors</span><span>Lights</span><span>Radio</span></div></div></section>
 <section class="co-how"><h2>Three steps</h2><ol>
 <li><h3>Write it</h3><p>Write your program in Studio or the Playground. Use <code>device.read</code> and <code>device.write</code> for anything outside the program.</p></li>
-<li><h3>Build it</h3><p>Turn it into one small file. The program that lands our rocket is 2.1 KB.</p><pre>oumua build --release my-program.oum</pre></li>
+<li><h3>Build it</h3><p>Turn it into one small file. The program that lands our rocket is 3.8 KB.</p><pre>oumua build --release my-program.oum</pre></li>
 <li><h3>Connect it</h3><p>Copy three files into your C or C++ project, or two into your web page. You decide what each name means: a real thermometer, or a number in your game.</p></li></ol></section>
 <section class="co-code"><div><h2>You stay in charge</h2><p>Core only uses the memory you give it. After each step it comes back to you, even if the program is stuck in a loop. You choose what it can touch.</p></div><pre>static uint8_t memory[32 * 1024];
 
@@ -23,7 +23,7 @@ while (oumua_step(vm, 1000) &lt; OUMUA_DONE) {
     /* the rest of your project */
 }</pre></section>
 <section class="co-facts"><h2>Good to know</h2><dl>
-<div><dt>What it needs</dt><dd>A 32-bit chip or better, about 41 KB of storage for the engine, and memory for your program. The rocket needs 8 KB. An Arduino Uno is too small.</dd></div>
+<div><dt>What it needs</dt><dd>A 32-bit chip or better, about 41 KB of storage for the engine, and memory for your program. The rocket needs 12 KB. An Arduino Uno is too small.</dd></div>
 <div><dt>What's inside</dt><dd>The engine in C, the browser version, two examples you can run, and a short guide. It's open source under Apache 2.0.</dd></div>
 <div><dt>Where it stands</dt><dd>Core is new. It works on computers and in browsers. It's built to fit small ARM and RISC-V chips, but we haven't run it on a real board yet. Don't use it where a mistake could hurt someone.</dd></div></dl>
 <div class="cta"><a class="o-btn big" href="/demos/">See it running six demos</a><a class="o-btn big" href="/learn/#/core-04-put-it-in-your-project">Learn it step by step</a></div></section>

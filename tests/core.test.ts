@@ -61,15 +61,18 @@ describe("device", () => {
   it("the same program lands the same rocket in every engine", async () => {
     const file = path.join(REPO, "examples/rocket_landing.oum"), r = compileFile(file); assert.ok(r.ok); const src = fs.readFileSync(file, "utf8"); assert.equal(format(src).output, src, "examples must be formatted");
     fs.writeFileSync(path.join(dir, "rocket.oumb"), bytes(file)); if (has) cc("rocket", [path.join(core, "examples/rocket.c")]);
-    for (const [wind, offset] of [[0, 260], [1, 260], [2, -300], [3, 450]]) {
-      const a = new Rocket({ wind, offset }), host = new MemoryHost();
-      host.device = a.machines[0].device; host.monotonic = () => a.ms; host.setTimer = (ms, cb) => { a.pass(ms); queueMicrotask(cb); };
+    const days: [string, number][] = [["calm", 0], ["storm", 600], ["sea", 0], ["moon", 300], ["mars", 0], ["heavy", 0], ["all", 900]]; // and the height where an engine fails
+    for (const [option, cut] of days) {
+      const a = new Rocket({ option }), host = new MemoryHost(), after = (w: any) => { if (w.y < cut) w.cut(); };
+      host.device = a.machines[0].device; host.monotonic = () => a.ms; host.setTimer = (ms, cb) => { a.pass(ms); after(a); queueMicrotask(cb); };
       await new VM(r.program!, host).run();
-      const b = new Rocket({ wind, offset }), vm = web.open(bytes(file), { device: b.machines[0].device, millis: () => b.ms }, 16 * 1024);
-      while (vm.state === "more" || vm.state === "waiting") if (vm.step(1000) === "waiting") b.pass(vm.wait);
+      const b = new Rocket({ option }), vm = web.open(bytes(file), { device: b.machines[0].device, millis: () => b.ms }, 16 * 1024);
+      while (vm.state === "more" || vm.state === "waiting") if (vm.step(1000) === "waiting") { b.pass(vm.wait); after(b); }
       assert.equal(vm.state, "done", vm.error);
-      assert.equal(a.result, 1, `wind ${wind}, offset ${offset} should land`); assert.deepEqual([b.x, b.vy, b.fuel, b.messages], [a.x, a.vy, a.fuel, a.messages]);
-      if (has) assert.match(execFileSync(path.join(dir, "rocket"), [path.join(dir, "rocket.oumb"), String(wind), String(offset)], { encoding: "utf8" }), new RegExp(`LANDED: ${a.x.toFixed(3)} m from the centre, ${a.vy.toFixed(3)} m/s`));
+      assert.equal(a.result, 1, `${option} should land`); assert.deepEqual([b.x, b.vy, b.fuel, b.messages], [a.x, a.vy, a.fuel, a.messages]);
+      if (!has) continue;
+      const out = execFileSync(path.join(dir, "rocket"), [path.join(dir, "rocket.oumb"), `cut=${cut}`, ...Object.entries(a.set).map(([k, v]) => `${k}=${v}`)], { encoding: "utf8" }), m = /LANDED: (\S+) m from the centre, (\S+) m\/s/.exec(out);
+      assert.ok(m, out); assert.ok(Math.abs(Number(m[1]) - (a.x - a.padX())) < 0.005 && Math.abs(Number(m[2]) - a.vy) < 0.005, `${out}\nexpected ${a.x - a.padX()}, ${a.vy}`);
     }
   });
   it("names it doesn't have are a clear error", async () => {

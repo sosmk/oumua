@@ -36,6 +36,11 @@ describe("demos", () => {
     const src = fs.readFileSync(path.join(REPO, "examples", `${d.example}.oum`), "utf8"); assert.equal(format(src).output, src);
     for (const f of [`demos/${d.id}/index.html`, `demos/${d.id}/scene.js`, `media/demos/${d.id}.webp`]) assert.ok(fs.existsSync(path.join(site, f)), f);
   });
+  it("the rocket lands on almost any day, even when an engine fails", async () => {
+    const W = await worldOf("rocket"); let s = 21, landed = 0; const random = () => ((s = (s * 48271) % 2147483647) / 2147483647), days = 200;
+    for (let i = 0; i < days; i++) { const cut = i % 2 ? random() * 1400 : 0; if (play(W, "rocket", { conditions: W.conditions("random", random) }, 300, (w) => { if (w.y < cut) w.cut(); }).result === 1) landed++; }
+    assert.ok(landed >= days * 0.97, `landed ${landed} of ${days}`);
+  });
   it("the rover reaches the beacon on every kind of ground", async () => { const W = await worldOf("rover"); for (const [option] of W.options) assert.equal(play(W, "rover", { option }, 240).result, 1, option); });
   it("the satellite reaches its orbit and holds it in any weather", async () => { const W = await worldOf("orbit"); for (const [option] of W.options) { const w = play(W, "orbit", { option }, 60_000); assert.equal(w.result, 1, option); assert.ok(w.fuel > 10); } });
   it("the flyers learn", async () => { const W = await worldOf("flyers"); for (const seed of [9, 5]) { const w = play(W, "flyers", { seed }, 1500); assert.equal(w.result, 1, `seed ${seed}`); assert.ok(w.scores[0] < 5, "hopeless at first"); } });

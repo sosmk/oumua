@@ -16,20 +16,31 @@ $("reset").onclick = () => { editor.value = original; keep.set(null); editor.set
 $("option").append(...World.options.map(([v, l]) => new Option(l, v))); $("option").value = World.start ?? World.options[0][0]; $("option-label").textContent = World.label;
 const action = World.action && $("action"); if (action) { action.hidden = false; action.textContent = World.action.label; action.disabled = true; action.onclick = () => running && World.action.run(world); }
 
-const scene = new Scene($("sky")), fresh = () => new World({ option: $("option").value });
-let world = fresh(), machines = [], running = false, goal = 0, before = 0, printed = 0, heard = 0, pending = "", over = false, runs = 0;
+const scene = new Scene($("sky")), rows = new Map();
+let conditions = World.conditions?.($("option").value); // worlds with sliders keep their settings here
+const fresh = (more) => new World({ option: $("option").value, ...(conditions ? { conditions } : {}), ...more });
+const showControls = () => { for (const c of World.controls ?? []) { const r = rows.get(c.id), v = conditions[c.id]; r.input.value = v; r.out.textContent = c.show(v); r.input.setAttribute("aria-valuetext", c.show(v)); r.input.disabled = Boolean(c.before && running); } };
+if (World.controls) {
+  $("controls").hidden = false;
+  for (const c of World.controls) {
+    const row = document.createElement("div"), label = document.createElement("label"), input = document.createElement("input"), out = document.createElement("span"); row.className = "rk-slide"; label.textContent = c.label; label.htmlFor = input.id = `c-${c.id}`;
+    Object.assign(input, { type: "range", min: c.min, max: c.max, step: c.step }); row.append(label, input, out); $("controls").append(row); rows.set(c.id, { input, out });
+    input.oninput = () => { const v = Number(input.value); conditions = { ...conditions, [c.id]: v }; if (![...$("option").options].some((o) => o.value === "own")) $("option").append(new Option("Your own", "own")); $("option").value = "own"; if (running) world.set[c.id] = v; else { world = fresh(); scene.reset(); } showControls(); };
+  }
+}
+let machines = [], running = false, world = null, goal = 0, before = 0, printed = 0, heard = 0, pending = "", over = false, runs = 0;
 const log = (s, cls) => { const x = document.createElement("span"); if (cls) x.className = cls; x.textContent = s; $("log").append(x); $("log").scrollTop = 1e9; };
 const say = (s, cls = "") => { $("say").textContent = s; $("say").className = `rk-say ${cls}`; };
 const print = (s) => { if (printed > 20_000) return; pending += (printed += s.length) > 20_000 ? "...that's a lot of text, so the rest is hidden\n" : s; };
 const flush = () => { if (pending) log(pending); pending = ""; };
-const stop = () => { running = false; machines = []; $("run").textContent = "Run again"; if (action) action.disabled = true; document.body.classList.remove("playing"); };
+const stop = () => { running = false; showControls(); machines = []; $("run").textContent = "Run again"; if (action) action.disabled = true; document.body.classList.remove("playing"); };
 /** Shows a first picture before anyone presses Run, for worlds where the program does the drawing. */
 function preview() {
   if (!World.preview) return;
   const r = compileSource(editor.value, { file: `${id}.oum`, release: true }); if (!r.ok) return;
   const vm = core.open(serialize(r.program), { millis: () => world.ms, device: world.machines[0].device }, World.memory); for (let i = 0; i < 40 && vm.step(5000) === "more"; i++);
 }
-$("option").onchange = () => { if (!running) { world = fresh(); scene.reset(); preview(); } else start(); };
+$("option").onchange = () => { if (World.conditions && $("option").value !== "own") { conditions = World.conditions($("option").value); showControls(); } if (!running) { world = fresh(); scene.reset(); preview(); } else start(); };
 
 function start() {
   $("log").textContent = ""; say(""); printed = heard = 0; pending = ""; over = false; editor.setDiagnostics([]);
@@ -41,10 +52,11 @@ function start() {
     return say("The program has a mistake, so it can't run yet.", "bad");
   }
   const bytes = serialize(r.program); runs++;
-  world = new World({ option: $("option").value, ...(runs > 1 ? { seed: 1 + Math.floor(Math.random() * 1e6) } : {}) }); scene.reset(); goal = 0;
+  if (World.conditions && $("option").value === "random") conditions = World.conditions("random"); // a new surprise every time
+  world = fresh(runs > 1 ? { seed: 1 + Math.floor(Math.random() * 1e6) } : {}); scene.reset(); goal = 0;
   machines = world.machines.map((m) => ({ m, wake: 0, vm: core.open(bytes, { write: print, millis: () => world.ms, device: m.device, random: world.random }, World.memory) }));
   $("fact").textContent = `This program is ${(bytes.length / 1000).toFixed(1)} KB${machines.length > 1 ? `, and ${machines.length} copies of it are running` : ""}, on Oumua Core with ${World.memory / 1024} KB of memory${machines.length > 1 ? " each" : ""}. `;
-  $("run").textContent = "Stop"; if (action) action.disabled = false; running = true; document.body.classList.add("flying", "playing");
+  $("run").textContent = "Stop"; if (action) action.disabled = false; running = true; showControls(); document.body.classList.add("flying", "playing");
   if (narrow.matches) scrollTo({ top: 0, behavior: "smooth" }); if (World.keys) $("stage").focus({ preventScroll: true });
 }
 /** Lets the programs and the world run side by side until the world's clock reaches `goal`. A program that never sleeps can't freeze the page. */
@@ -70,7 +82,7 @@ if (World.keys) { // arrow keys, WASD, or the buttons on the picture
   $("pad").hidden = false; for (const b of $("pad").children) { const k = b.dataset.k, off = () => { down.delete(k); set(); }; b.onpointerdown = (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); down.add(k); set(); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = off; b.oncontextmenu = (e) => e.preventDefault(); }
 }
 
-let ended = 0; preview();
+world = fresh(); showControls(); let ended = 0; preview();
 requestAnimationFrame(function frame(now) {
   const dt = Math.min(0.05, (now - before) / 1000 || 0); before = now;
   if (running) {
